@@ -27,3 +27,4 @@ which removed the whole size and therefore erased the whole map[i]
 
 09-10-205. Took a 2 day break, was applying to internships. The plan for this week: first try to understand the ITCH format, if I can make a praser within a week, I will do that, other wise I will get a open source praser and make the message. 
 
+12-13-2025. Took a very long break, just finished my sem and getting back on this. From what I have memory of, I am planning on finshing the 50 level message sheet and test it on the engine that is already built. 
