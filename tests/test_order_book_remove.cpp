@@ -115,6 +115,24 @@ TEST_CASE("unknown-id delete that empties seeded depth") {
     CHECK(t.bid[0].price == 2649);
 }
 
+
+TEST_CASE("Replace"){
+    OrderBook b;
+    b.New(1001, 500, 2650, 1);
+    b.New(1002, 300, 2649, 1);
+
+    b.Replace(1001, 1003, 700, 2647);
+
+
+    TopOfBook t = b.top(5);
+    CHECK(t.bid[0].price == 2649);
+
+
+
+}
+
+
+
 // TEST_CASE("orders_ and the price map stay consistent") {
 //     OrderBook b = seeded_two_orders();
 //     CHECK(b.order_count() == 3);

@@ -25,5 +25,8 @@ void apply(OrderBook& book, NormalizedMessage& m){
         case MsgType::Halt:
             //No need to work on these
             break;
+        case MsgType::Replace:
+            book.Replace(m.order_id, m.new_order_id, m.size, m.price);
+            break;
     }
 }

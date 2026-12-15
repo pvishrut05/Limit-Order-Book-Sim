@@ -70,8 +70,8 @@ void print_histogram(ostream& os, vector<NormalizedMessage>& msgs, size_t ref_ro
     for (const NormalizedMessage& m : msgs) {
         if (m.type >= 1 && m.type <= 7) ++counts[m.type];
         if (m.price > 0) {
-            min_px = min(min_px, m.price);
-            max_px = max(max_px, m.price);
+            min_px = std::min(min_px, m.price);
+            max_px = std::max(max_px, m.price);
         }
         if (static_cast<MsgType>(m.type) == MsgType::New) add_ids.insert(m.order_id);
     }
