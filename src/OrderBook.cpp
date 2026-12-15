@@ -5,6 +5,8 @@
 #include<cstdint>
 #include<algorithm>
 #include<cassert>
+#include<cstdio>
+#include<cstdlib>
 
 namespace{
 template <typename Book>
@@ -15,6 +17,14 @@ void take(Book& book, int64_t price, uint64_t amount) {
     it->second -= std::min(it->second, amount);
     if (it->second == 0) book.erase(it);
 }
+
+[[noreturn]] void fatal(const char* what, uint64_t id){
+    std::fprintf(stderr, "FATAL: %s (order id %llu)\n",
+                 what, static_cast<unsigned long long>(id));
+    std::abort();
+}
+
+
 }//namespace
 
 
@@ -54,16 +64,19 @@ void OrderBook::New(uint64_t order_id, uint32_t size, int64_t price, int8_t side
 
 
 void OrderBook::Replace(uint64_t old_id, uint64_t new_id, uint32_t size, int64_t price){
-    auto it = orders_.find(old_id);
 
-    assert(it != orders_.end());
-    assert(!orders_.contains(new_id));
-    
-    RestingOrder v = it->second;
-    
-    Delete(old_id, v.size, v.price_e4, v.side);
+    auto it = orders_.find(old_id);
+    if (it == orders_.end())      fatal("replace of unknown order", old_id);
+    if (orders_.contains(new_id)) fatal("replace into an existing order id", new_id);
+    if (size == 0)                fatal("replace to zero shares", new_id);
+
+    const RestingOrder v = it->second;
+
+    remove_from_level(v.price_e4, v.size, v.side);
+    orders_.erase(it);
+
     New(new_id, size, price, v.side);
-    
+
 }
 
 

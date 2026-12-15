@@ -116,19 +116,94 @@ TEST_CASE("unknown-id delete that empties seeded depth") {
 }
 
 
-TEST_CASE("Replace"){
+//Replace test cases
+
+TEST_CASE("replace moves the order to a new level") {
     OrderBook b;
-    b.New(1001, 500, 2650, 1);
-    b.New(1002, 300, 2649, 1);
+    b.New(1001, 500, 265000, 1);   // bid, best
+    b.New(1002, 300, 264900, 1);   // bid, behind it
 
-    b.Replace(1001, 1003, 700, 2647);
-
+    b.Replace(1001, 1003, 700, 264700);
 
     TopOfBook t = b.top(5);
-    CHECK(t.bid[0].price == 2649);
+    // n_bid == 1 would mean the new order was never added.
+    // n_bid == 3 would mean the old level was left behind.
+    CHECK(t.n_bid == 2);
+    CHECK(t.bid[0].price == 264900);  CHECK(t.bid[0].size == 300);
+    CHECK(t.bid[1].price == 264700);  CHECK(t.bid[1].size == 700);
+}
 
+TEST_CASE("the old reference is dead after a replace") {
+    OrderBook b;
+    b.New(1001, 500, 265000, 1);
+    b.Replace(1001, 1003, 700, 264700);
 
+    REQUIRE(b.unknown_id_hits() == 0);
 
+    b.Delete(1001, 500, 265000, 1);   // a stale record would be found here
+
+    CHECK(b.unknown_id_hits() == 1);  // 0 means 1001 is still in orders_
+    TopOfBook t = b.top(5);
+    CHECK(t.n_bid == 1);              // and the replaced order is untouched
+    CHECK(t.bid[0].price == 264700);  CHECK(t.bid[0].size == 700);
+}
+
+TEST_CASE("the new reference is live after a replace") {
+    OrderBook b;
+    b.New(1001, 500, 265000, 1);
+    b.Replace(1001, 1003, 700, 264700);
+
+    b.Execute(1003, 200, 264700, 1);
+
+    // The level size comes out at 500 either way, because the unknown-id
+    // fallback would remove 200 from 264700 too. The hit counter is what
+    // distinguishes "resolved by reference" from "guessed from the message".
+    CHECK(b.unknown_id_hits() == 0);
+    TopOfBook t = b.top(5);
+    CHECK(t.bid[0].size == 500);
+}
+
+TEST_CASE("replace at the same price still re-queues") {
+    OrderBook b;
+    b.New(1001, 500, 265000, 1);
+    b.Replace(1001, 1003, 300, 265000);   // price unchanged, size reduced
+
+    TopOfBook t = b.top(5);
+    CHECK(t.n_bid == 1);
+    CHECK(t.bid[0].price == 265000);
+    CHECK(t.bid[0].size == 300);
+
+    // Level sizes are identical whether this was a remove-and-add or an
+    // in-place size edit. Only the reference identity tells them apart.
+    b.Delete(1001, 500, 265000, 1);
+    CHECK(b.unknown_id_hits() == 1);
+}
+
+TEST_CASE("replace preserves the side the message does not carry") {
+    OrderBook b;
+    b.New(2001, 400, 265100, -1);   // ask
+    b.New(1001, 500, 265000, 1);    // bid
+
+    b.Replace(2001, 2003, 250, 265200);
+
+    TopOfBook t = b.top(5);
+    CHECK(t.n_ask == 1);
+    CHECK(t.ask[0].price == 265200);  CHECK(t.ask[0].size == 250);
+    CHECK(t.n_bid == 1);              // a lost or flipped side lands here
+    CHECK(t.bid[0].price == 265000);  CHECK(t.bid[0].size == 500);
+}
+
+TEST_CASE("replace into a level that already has resting size") {
+    OrderBook b;
+    b.New(1001, 500, 265000, 1);
+    b.New(1002, 300, 264900, 1);
+
+    b.Replace(1001, 1003, 200, 264900);   // joins 1002's level
+
+    TopOfBook t = b.top(5);
+    CHECK(t.n_bid == 1);
+    CHECK(t.bid[0].price == 264900);
+    CHECK(t.bid[0].size == 500);          // 300 + 200, not overwritten to 200
 }
 
 
