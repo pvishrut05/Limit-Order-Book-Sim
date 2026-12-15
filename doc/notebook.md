@@ -27,4 +27,13 @@ which removed the whole size and therefore erased the whole map[i]
 
 09-10-205. Took a 2 day break, was applying to internships. The plan for this week: first try to understand the ITCH format, if I can make a praser within a week, I will do that, other wise I will get a open source praser and make the message. 
 
-12-13-2025. Took a very long break, just finished my sem and getting back on this. From what I have memory of, I am planning on finshing the 50 level message sheet and test it on the engine that is already built. 
+12-13-2025. Took a very long break, just finished my sem and getting back on this. From what I have memory of, I am planning on finshing the 50 level message sheet and test it on the engine that is already built. finally got the ITCH data, supposly only some are free. Next is understanding what the ITCH files actaully represent
+
+12-14-2025. Still working on understanding the ITCH binary representation and how its going to work. Thinking of a plan to just read the data rather than storing it in a array due to the large amount of raw data.
+Planning on breaking this down into 4 main mini projects.
+MP0: getting all the data and understanding the data
+MP1: get the framing right, what to skip, what to keep etc...
+MP2: Start locating the ticker tag and maybe be able to store in a map??
+MP3: be able to decode the whole file with the different symbols
+MP4: The full construction and a diff harness
+

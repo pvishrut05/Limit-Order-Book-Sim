@@ -100,7 +100,7 @@ int LobsterMessageReader(vector<NormalizedMessage> &reader, string pathway){
         }
 
         uint64_t p = 0;
-// may need to do a p = p/100
+
         auto [p_end, ec_p] = std::from_chars(t_price.data(), t_price.data() + t_price.size(), p);
 
         if(ec_p != std::errc()) {

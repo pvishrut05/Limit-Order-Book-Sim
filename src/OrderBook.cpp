@@ -41,7 +41,7 @@ void OrderBook::New(uint64_t order_id, uint32_t size, int64_t price, int8_t side
         bids_[price] += size;
     }
    
-    orders_[order_id].price_ticks = price;
+    orders_[order_id].price_e4 = price;
     orders_[order_id].size = size;
     orders_[order_id].side = side;
 
@@ -60,11 +60,11 @@ void OrderBook::Cancel(uint64_t order_id, uint32_t size, int64_t price, int8_t s
     }
 
     RestingOrder& v = it->second;
-    assert(v.price_ticks == price && "message price disagrees with recorded price");
+    assert(v.price_e4 == price && "message price disagrees with recorded price");
     assert(v.side == side && "message side disagrees with recorded side");
     assert(v.size >= size && "cancelling more than the order holds");
 
-    remove_from_level(v.price_ticks, size, v.side);
+    remove_from_level(v.price_e4, size, v.side);
 
     v.size -= size;
     if (v.size == 0) orders_.erase(it);
@@ -83,10 +83,10 @@ void OrderBook::Delete(uint64_t order_id, uint32_t size, int64_t price, int8_t s
         return;
     }
     RestingOrder& v = it->second;
-    assert(v.price_ticks == price && "message price disagrees with recorded price");
+    assert(v.price_e4 == price && "message price disagrees with recorded price");
     assert(v.side == side && "message side disagrees with recorded side");
 
-    remove_from_level(v.price_ticks, v.size, v.side);
+    remove_from_level(v.price_e4, v.size, v.side);
     orders_.erase(it);
 
 }
@@ -102,11 +102,11 @@ void OrderBook::Execute(uint64_t order_id, uint32_t size, int64_t price, int8_t 
     }
 
     RestingOrder& v = it->second;
-    assert(v.price_ticks == price && "message price disagrees with recorded price");
+    assert(v.price_e4 == price && "message price disagrees with recorded price");
     assert(v.side == side && "message side disagrees with recorded side");
     assert(v.size >= size && "executing more than the order holds");
 
-    remove_from_level(v.price_ticks, size, v.side);
+    remove_from_level(v.price_e4, size, v.side);
 
     v.size -= size;
     if (v.size == 0) orders_.erase(it);

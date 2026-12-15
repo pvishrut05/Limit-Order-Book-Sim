@@ -11,7 +11,7 @@ struct Level {
 };
 
 struct RestingOrder{
-    int64_t price_ticks;
+    int64_t price_e4;
     uint64_t size;
     int8_t side;
 };
