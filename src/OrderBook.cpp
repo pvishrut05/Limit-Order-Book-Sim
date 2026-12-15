@@ -17,6 +17,11 @@ void take(Book& book, int64_t price, uint64_t amount) {
 }
 }//namespace
 
+
+
+//this is will need a change because ITCH's X , D , and E dont have a price or a side, 
+//Will have to recreate this so that it matches the ID only, and has size. 
+//TODO: change parameters from price, amount, side ---->>>> ID, amount
 void OrderBook::remove_from_level(int64_t price, uint64_t amount, int8_t side){
     assert((side == 1 || side == -1) && "bad side");
 
