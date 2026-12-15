@@ -256,7 +256,7 @@ build/              out-of-source builds (gitignored)
 
 ```bash
 cmake --build build/debug -j
-./build/debug/tests
+./build/debug/test
 ```
 
 Run under the debug build so the sanitizers are active. `./build/debug/tests -ltc` lists cases; `-tc="*pattern*"` runs a subset.
