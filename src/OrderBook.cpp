@@ -53,12 +53,17 @@ void OrderBook::New(uint64_t order_id, uint32_t size, int64_t price, int8_t side
 }
 
 
-void Replace(uint64_t old_id, uint64_t new_id, uint32_t size, int64_t price){
+void OrderBook::Replace(uint64_t old_id, uint64_t new_id, uint32_t size, int64_t price){
+    auto it = orders_.find(old_id);
 
-
-
-
-    return;
+    assert(it != orders_.end());
+    assert(!orders_.contains(new_id));
+    
+    RestingOrder v = it->second;
+    
+    Delete(old_id, v.size, v.price_e4, v.side);
+    New(new_id, size, price, v.side);
+    
 }
 
 
