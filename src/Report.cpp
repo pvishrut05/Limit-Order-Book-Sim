@@ -63,8 +63,8 @@ void print_side_by_side(std::ostream& os, const TopOfBook& mine,
 
 void print_histogram(ostream& os, vector<NormalizedMessage>& msgs, size_t ref_row){
     size_t counts[8] = {};
-    uint64_t min_px = std::numeric_limits<uint64_t>::max();
-    uint64_t max_px = std::numeric_limits<uint64_t>::min();
+    int64_t min_px = std::numeric_limits<int64_t>::max();
+    int64_t max_px = std::numeric_limits<int64_t>::min();
     std::unordered_set<uint64_t> add_ids;
 
     for (const NormalizedMessage& m : msgs) {
