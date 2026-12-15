@@ -10,6 +10,7 @@ struct NormalizedMessage {
     uint64_t timestamp_ns;
     uint8_t type;
     uint64_t order_id;
+    uint64_t new_order_id;
     uint32_t size;
     int64_t price;
     int8_t side;
