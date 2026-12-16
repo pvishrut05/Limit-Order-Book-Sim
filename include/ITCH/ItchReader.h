@@ -4,6 +4,7 @@
 
 #include <string>
 #include <cstdint>
+#include <vector>
 #include "ItchMessage.h"
 using namespace std;
 
@@ -25,24 +26,14 @@ public:
 
 private:
     std::vector<uint8_t> buf_;
-    size_t   pos_ = 0;
-    size_t   end_ = 0;
-    std::ifstream file_;
-    bool     file_exhausted_ = false;
-    uint64_t bytes_consumed_ = 0;
-    uint64_t messages_seen_  = 0;
-    Termination termination_ = Termination::Running;
-    size_t   trailing_bytes_ = 0;
-
-
-
-
-
-
-
-
-
-
+    size_t   pos = 0;
+    size_t   end = 0;
+    std::ifstream file;
+    bool     fileExhausted = false;
+    uint64_t bytesConsumed = 0;
+    uint64_t messagesSeen  = 0;
+    Termination termination = Termination::Running;
+    size_t   trailingBytes = 0;
 };
 
 
