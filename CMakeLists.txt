@@ -29,6 +29,7 @@ add_library(LOBSim
     include/Report.h
     include/IsSane.h
     include/ITCH/ItchReader.h
+    include/ITCH/be.h
 )
 
 target_include_directories(LOBSim PUBLIC include)
