@@ -19,6 +19,7 @@ add_library(LOBSim
     src/Apply.cpp
     src/Report.cpp
     src/IsSane.cpp
+    src/ITCH/ItchReader.cpp
     include/NormalizedMessage.h
     include/ReferenceBook.h
     include/TopOfBook.h
@@ -27,6 +28,7 @@ add_library(LOBSim
     include/Apply.h
     include/Report.h
     include/IsSane.h
+    include/ITCH/ItchReader.h
 )
 
 target_include_directories(LOBSim PUBLIC include)

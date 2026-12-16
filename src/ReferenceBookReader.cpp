@@ -51,9 +51,5 @@ int referenceBookReader(vector<TopOfBook> &reader, string pathway){
                 raw.n_bid++;
             }
     }
-
     return 0;
-
-
-
 }
