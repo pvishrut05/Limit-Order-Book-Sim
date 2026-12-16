@@ -30,6 +30,8 @@ add_library(LOBSim
     include/IsSane.h
     include/ITCH/ItchReader.h
     include/ITCH/be.h
+    include/ITCH/ItchLength.h
+    include/ITCH/ItchMessage.h
 )
 
 target_include_directories(LOBSim PUBLIC include)
