@@ -78,4 +78,12 @@ bool buildLocateMap(const string& path, LocateMap& out, string& error){
     return true;
 }
 
-optional<uint16_t> findLocate(const LocateMap& m, string_view symbol);
+optional<uint16_t> findLocate(const LocateMap& m, string_view symbol){
+    for(const auto& [k, v] : m){
+        if(v == symbol){
+            return k;
+        }
+    }
+
+    return nullopt;
+}
