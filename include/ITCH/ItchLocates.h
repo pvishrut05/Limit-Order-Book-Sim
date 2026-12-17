@@ -4,15 +4,17 @@
 #include <string>
 #include<cstdint>
 #include <unordered_map>
+#include <vector>
+#include <fstream>
 
-
+using namespace std;
 using LocateMap = std::unordered_map<uint16_t, std::string>;
 
-std::string trimSymbol(const uint8_t* p);   
+string trimSymbol(const uint8_t* p);   
 
 
-bool buildLocateMap(const std::string& path, LocateMap& out, std::string& error);
+bool buildLocateMap(const string& path, LocateMap& out, string& error);
 
-std::optional<uint16_t> findLocate(const LocateMap& m, std::string_view symbol);
+optional<uint16_t> findLocate(const LocateMap& m, string_view symbol);
 
 #endif

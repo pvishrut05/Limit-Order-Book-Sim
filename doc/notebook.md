@@ -38,3 +38,5 @@ MP3: be able to decode the whole file with the different symbols
 MP4: The full construction and a diff harness
 
 12-16-2026. I am still figuring some things out that will help me fasten the read from the .gz file
+
+12-17-2026. Just learned how to properly load byte stream into memory 1MB at a time. First loading and reading the 'R' of the byte stream.
