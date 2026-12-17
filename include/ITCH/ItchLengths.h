@@ -1,7 +1,8 @@
 #ifndef ITCHLENGTHS_H
 #define ITCHLENGTHS_H
 
-#include <cstdint>
+#include "be.h"
+#include <cstddef>
 
 inline constexpr size_t maxItchMesLen = 48;
 
@@ -20,6 +21,11 @@ inline constexpr uint16_t kItchMsgLen[256] = {
     ['P'] = 44
 };
 
-inline bool itchLength(uint8_t type, uint16_t len);
+inline bool itchLengthOk(uint8_t type, uint16_t len){
+    if(static_cast<uint16_t>(type) == len){
+        return true;
+    }
+    return false;
+}
 
-#ifndef
+#endif
