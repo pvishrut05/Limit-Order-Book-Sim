@@ -61,6 +61,12 @@ inline vec finish(vec v){
     return v;
 }
 
+inline vec system_event(uint64_t ts_ns, char code, uint16_t locate = 0){
+    vec v = header('S', locate, ts_ns);
+    putch(v, code);
+    return finish(std::move(v));
+}
+
 
 
 
