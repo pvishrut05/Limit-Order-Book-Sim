@@ -33,7 +33,7 @@ add_library(LOBSim
     include/IsSane.h
     include/ITCH/ItchReader.h
     include/ITCH/be.h
-    include/ITCH/ItchLength.h
+    include/ITCH/ItchLengths.h
     include/ITCH/ItchMessage.h
     include/ITCH/ScanStats.h
     include/ITCH/ItchScan.h
