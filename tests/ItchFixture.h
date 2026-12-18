@@ -178,6 +178,19 @@ inline vec hidden_trade(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     return finish(move(v));
 }
 
+inline vec cross(uint16_t locate, uint64_t ts_ns, uint64_t shares,
+                   std::string_view sym, uint32_t price_e4,
+                   uint64_t match, char cross_type){
+    vec v = header('Q', locate, ts_ns);
+    put64(v, shares);         // eight bytes here, not four
+    put_sym(v, sym);
+    put32(v, price_e4);
+    put64(v, match);
+    putch(v, cross_type);     // 'O' 'C' 'H' 'I'
+    return finish(move(v));
+}
+
+
 
 
 }
