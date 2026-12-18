@@ -34,7 +34,7 @@ inline constexpr uint16_t kItchMsgLen[256] = {
 };
 
 inline bool itchLengthOk(uint8_t type, uint16_t len){
-    if(static_cast<uint16_t>(type) == len){
+    if(kItchMsgLen[type] == len){
         return true;
     }
     return false;
