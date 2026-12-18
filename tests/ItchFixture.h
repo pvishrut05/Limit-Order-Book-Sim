@@ -190,6 +190,11 @@ inline vec cross(uint16_t locate, uint64_t ts_ns, uint64_t shares,
     return finish(move(v));
 }
 
+inline vec broken_trade(uint16_t locate, uint64_t ts_ns, uint64_t match){
+    vec v = header('B', locate, ts_ns);
+    put64(v, match);          // names a trade, not an order
+    return finish(move(v));
+}
 
 
 
