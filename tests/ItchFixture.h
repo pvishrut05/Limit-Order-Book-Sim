@@ -196,6 +196,15 @@ inline vec broken_trade(uint16_t locate, uint64_t ts_ns, uint64_t match){
     return finish(move(v));
 }
 
+inline vec opaque(char type, uint16_t locate, uint64_t ts_ns){
+    const uint16_t len = kItchMsgLen[static_cast<uint8_t>(type)];
+    assert(len >= 12 && "opaque() needs a type with a known length");
+    vec v = header(type, locate, ts_ns);
+    v.resize(len, 0xAA);
+    return finish(move(v));
+}
+
+
 
 
 }
