@@ -141,6 +141,13 @@ inline vec executed_price(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     return finish(move(v));
 }
 
+inline vec cancel(uint16_t locate, uint64_t ts_ns, uint64_t ref,
+                    uint32_t shares){
+    vec v = header('X', locate, ts_ns);
+    put64(v, ref);
+    put32(v, shares);
+    return finish(move(v));
+}
 
 
 
