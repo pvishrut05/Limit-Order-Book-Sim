@@ -129,6 +129,19 @@ inline vec executed(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     return finish(move(v));
 }
 
+inline vec executed_price(uint16_t locate, uint64_t ts_ns, uint64_t ref,
+                            uint32_t shares, uint64_t match,
+                            char printable, uint32_t exec_price_e4){
+    vec v = header('C', locate, ts_ns);
+    put64(v, ref);
+    put32(v, shares);
+    put64(v, match);
+    putch(v, printable);      // 'Y' or 'N'
+    put32(v, exec_price_e4);  // tape price, NOT the resting price
+    return finish(move(v));
+}
+
+
 
 
 
