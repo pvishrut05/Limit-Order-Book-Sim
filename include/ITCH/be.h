@@ -1,5 +1,5 @@
 #ifndef BE_H
-#define BE_h
+#define BE_H
 
 
 #include <cstdint>
