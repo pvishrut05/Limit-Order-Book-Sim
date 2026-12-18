@@ -4,7 +4,7 @@
 #include "be.h"
 #include <cstddef>
 
-inline constexpr size_t maxItchMesLen = 48;
+inline constexpr size_t maxItchMesLen = 64;
 
 inline constexpr uint16_t kItchMsgLen[256] = {
 
@@ -18,7 +18,19 @@ inline constexpr uint16_t kItchMsgLen[256] = {
     ['X'] = 23,
     ['D'] = 19,
     ['U'] = 35,
-    ['P'] = 44
+    ['P'] = 44,
+    ['h'] = 21,
+    ['B'] = 19,
+    ['Q'] = 40,
+    ['Y'] = 20,
+    ['L'] = 26,
+    ['V'] = 35,
+    ['W'] = 12,
+    ['K'] = 28,
+    ['J'] = 35,
+    ['I'] = 50,
+    ['N'] = 20,
+    ['O'] = 52
 };
 
 inline bool itchLengthOk(uint8_t type, uint16_t len){
