@@ -149,7 +149,11 @@ inline vec cancel(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     return finish(move(v));
 }
 
-
+inline vec del(uint16_t locate, uint64_t ts_ns, uint64_t ref){
+    vec v = header('D', locate, ts_ns);
+    put64(v, ref);
+    return finish(move(v));
+}
 
 
 
