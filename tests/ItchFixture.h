@@ -106,6 +106,20 @@ inline vec add(uint16_t locate, uint64_t ts_ns, uint64_t ref, char side,
     return finish(move(v));
 }
 
+inline vec add_mpid(uint16_t locate, uint64_t ts_ns, uint64_t ref, char side,
+                      uint32_t shares, std::string_view sym, uint32_t price_e4,
+                      std::string_view mpid = "NITE"){
+    vec b = header('F', locate, ts_ns);
+    put64(b, ref);
+    putch(b, side);
+    put32(b, shares);
+    put_sym(b, sym);
+    put32(b, price_e4);
+    ascii(b, mpid, 4);
+    return finish(move(b));
+}
+
+
 
 
 
