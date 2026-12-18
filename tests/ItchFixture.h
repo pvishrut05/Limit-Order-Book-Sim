@@ -64,7 +64,7 @@ inline vec finish(vec v){
 inline vec system_event(uint64_t ts_ns, char code, uint16_t locate = 0){
     vec v = header('S', locate, ts_ns);
     putch(v, code);
-    return finish(std::move(v));
+    return finish(move(v));
 }
 
 inline vec stock_directory(uint16_t locate, uint64_t ts_ns, string_view sym){
@@ -83,7 +83,16 @@ inline vec stock_directory(uint16_t locate, uint64_t ts_ns, string_view sym){
     putch(v, 'N');            // ETP flag
     put32(v, 0);              // ETP leverage factor
     putch(v, 'N');            // inverse indicator
-    return finish(std::move(v));
+    return finish(move(v));
+}
+
+inline vec trading_action(uint16_t locate, uint64_t ts_ns, string_view sym, char state, string_view reason = ""){
+    vec v = header('H', locate, ts_ns);
+    put_sym(v, sym);
+    putch(v, state);
+    putch(v, ' ');
+    ascii(v, reason, 4);
+    return finish(move(v));
 }
 
 
