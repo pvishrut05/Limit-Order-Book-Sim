@@ -1,10 +1,8 @@
 #include "doctest.h"
 
-
-#include "../include/ITCH/be.h"
 #include "../include/ITCH/ItchLengths.h"
 
-#include <cstdint>
+
 
 TEST_CASE("decoded types carry their documented length") {
     CHECK(kItchMsgLen['S'] == 12);
