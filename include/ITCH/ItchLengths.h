@@ -3,7 +3,7 @@
 
 #include "be.h"
 #include <cstddef>
-
+using namespace std;
 inline constexpr size_t maxItchMesLen = 64;
 
 inline constexpr uint16_t kItchMsgLen[256] = {
