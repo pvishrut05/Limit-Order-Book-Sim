@@ -95,6 +95,17 @@ inline vec trading_action(uint16_t locate, uint64_t ts_ns, string_view sym, char
     return finish(move(v));
 }
 
+inline vec add(uint16_t locate, uint64_t ts_ns, uint64_t ref, char side,
+                 uint32_t shares, std::string_view sym, uint32_t price_e4){
+    vec v = header('A', locate, ts_ns);
+    put64(v, ref);
+    putch(v, side);           // 'B' or 'S' which is buy or sell
+    put32(v, shares);
+    put_sym(v, sym);
+    put32(v, price_e4);
+    return finish(move(v));
+}
+
 
 
 
