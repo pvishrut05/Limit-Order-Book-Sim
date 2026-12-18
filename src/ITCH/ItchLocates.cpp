@@ -60,7 +60,7 @@ bool buildLocateMap(const string& path, LocateMap& out, string& error){
 
                 string ticker = trimSymbol(ptr+11);
 
-                out[locate] = move(ticker);
+                out[locate] = std::move(ticker);
             }
 
             ptr += msgLen;
