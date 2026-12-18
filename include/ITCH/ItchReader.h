@@ -32,9 +32,9 @@ private:
     ifstream filename;
     bool     fileExhausted = false;
     uint64_t bytesConsed = 0;
-    uint64_t messagesSeen  = 0;
-    Termination termination = Termination::Running;
-    size_t   trailingBytes = 0;
+    uint64_t msgSeen  = 0;
+    Termination termStatus = Termination::Running;
+    size_t   trailingB = 0;
 };
 
 
