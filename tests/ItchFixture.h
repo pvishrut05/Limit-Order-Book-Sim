@@ -155,6 +155,15 @@ inline vec del(uint16_t locate, uint64_t ts_ns, uint64_t ref){
     return finish(move(v));
 }
 
+inline vec replace(uint16_t locate, uint64_t ts_ns, uint64_t old_ref,
+                     uint64_t new_ref, uint32_t shares, uint32_t price_e4){
+    vec v = header('U', locate, ts_ns);
+    put64(v, old_ref);
+    put64(v, new_ref);
+    put32(v, shares);
+    put32(v, price_e4);
+    return finish(move(v));                     // note: no side field
+}
 
 
 
