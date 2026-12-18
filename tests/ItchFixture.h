@@ -69,22 +69,23 @@ inline vec system_event(uint64_t ts_ns, char code, uint16_t locate = 0){
 
 inline vec stock_directory(uint16_t locate, uint64_t ts_ns, string_view sym){
     vec v = header('R', locate, ts_ns);
-    put_sym(b, sym);
-    putch(b, 'Q');            // market category
-    putch(b, 'N');            // financial status indicator
-    put32(b, 100);            // round lot size
-    putch(b, 'N');            // round lots only
-    putch(b, 'C');            // issue classification
-    ascii(b, "", 2);          // issue sub-type
-    putch(b, 'P');            // authenticity: live
-    putch(b, 'N');            // short sale threshold indicator
-    putch(b, ' ');            // IPO flag
-    putch(b, '1');            // LULD reference price tier
-    putch(b, 'N');            // ETP flag
-    put32(b, 0);              // ETP leverage factor
-    putch(b, 'N');            // inverse indicator
+    put_sym(v, sym);
+    putch(v, 'Q');            // market category
+    putch(v, 'N');            // financial status indicator
+    put32(v, 100);            // round lot size
+    putch(v, 'N');            // round lots only
+    putch(v, 'C');            // issue classification
+    ascii(v, "", 2);          // issue sub-type
+    putch(v, 'P');            // authenticity: live
+    putch(v, 'N');            // short sale threshold indicator
+    putch(v, ' ');            // IPO flag
+    putch(v, '1');            // LULD reference price tier
+    putch(v, 'N');            // ETP flag
+    put32(v, 0);              // ETP leverage factor
+    putch(v, 'N');            // inverse indicator
     return finish(std::move(v));
 }
+
 
 
 
