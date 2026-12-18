@@ -165,6 +165,19 @@ inline vec replace(uint16_t locate, uint64_t ts_ns, uint64_t old_ref,
     return finish(move(v));                     // note: no side field
 }
 
+inline vec hidden_trade(uint16_t locate, uint64_t ts_ns, uint64_t ref,
+                          char side, uint32_t shares, std::string_view sym,
+                          uint32_t price_e4, uint64_t match){
+    vec v = header('P', locate, ts_ns);
+    put64(v, ref);
+    putch(v, side);
+    put32(v, shares);
+    put_sym(v, sym);
+    put32(v, price_e4);
+    put64(v, match);
+    return finish(move(v));
+}
+
 
 
 }
