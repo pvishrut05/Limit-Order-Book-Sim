@@ -43,6 +43,25 @@ inline void ascii(vec& v, string_view s, size_t width){
 inline void put_sym(vec& v, string_view sym){ascii(v, sym, 8);}
 
 
+inline vec header(char type, uint16_t locate, uint64_t ts_ns){
+    vec v;
+    putch(v, type);
+    put16(v, locate);
+    put16(v, 0); //ignoring the tracking
+    put48(v, ts_ns);
+    assert(v.size() == 11);
+    return v;
+}
+
+inline vec finish(vec v){
+    assert(!v.empty());
+    const uint16_t expect = kItchMsgLen[v[0]];
+    assert((expect == 0 || v.size() == expect) && "fixture produced wrong length for message type");
+    (void)expect;
+    return v;
+}
+
+
 
 
 }
