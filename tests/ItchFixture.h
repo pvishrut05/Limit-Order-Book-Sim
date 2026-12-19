@@ -204,6 +204,16 @@ inline vec opaque(char type, uint16_t locate, uint64_t ts_ns){
     return finish(move(v));
 }
 
+inline vec frame(const vec& msg){
+    assert(!msg.empty() && msg.size() <= 0xFFFFu);
+    vec res;
+    res.reserve(msg.size() + 2);
+    put16(res, static_cast<uint16_t>(msg.size()));
+    res.insert(res.end(), msg.begin(), msg.end());
+    return res;
+}
+
+
 
 
 
