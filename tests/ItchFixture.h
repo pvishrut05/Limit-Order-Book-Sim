@@ -5,6 +5,10 @@
 #include <vector>
 #include <cassert>
 #include <string_view>
+#include <filesystem>
+#include <initializer_list>
+#include <chrono>
+#include <fstream>
 
 namespace fix {
 
@@ -234,18 +238,51 @@ inline vec trailing(vec v, std::initializer_list<uint8_t> extra){
     return v;
 }
 
+inline vec system_event_day(){
+    return stream({
+        system_event( 4ull * 3600 * 1000000000ull, 'O'),   // 04:00 start of messages
+        system_event( 7ull * 3600 * 1000000000ull, 'S'),   // 07:00 system hours
+        system_event(34200ull    * 1000000000ull,  'Q'),   // 09:30 market open
+        system_event(57600ull    * 1000000000ull,  'M'),   // 16:00 market close
+        system_event(20ull * 3600 * 1000000000ull, 'E'),   // 20:00 system hours end
+        system_event(20ull * 3600 * 1000000000ull + 1, 'C')
+    });
 }
 
 
+class TempItch {
+public:
+    explicit TempItch(const vec& bytes){
+        static int counter = 0;
+        const auto tick =
+            std::chrono::steady_clock::now().time_since_epoch().count();
+        path_ = std::filesystem::temp_directory_path() /
+                ("lobsim_fixture_" + std::to_string(tick) + "_" +
+                 std::to_string(counter++) + ".itch");
 
+        std::ofstream f(path_, std::ios::binary | std::ios::trunc);
+        assert(f.is_open() && "could not open fixture temp file");
+        if (!bytes.empty())
+            f.write(reinterpret_cast<const char*>(bytes.data()),
+                    static_cast<std::streamsize>(bytes.size()));
+        f.close();
+        assert(std::filesystem::file_size(path_) == bytes.size());
+    }
 
+    ~TempItch(){
+        std::error_code ec;
+        std::filesystem::remove(path_, ec);
+    }
 
+    TempItch(const TempItch&)            = delete;
+    TempItch& operator=(const TempItch&) = delete;
 
+    std::string path() const { return path_.string(); }
+    uintmax_t   size() const { return std::filesystem::file_size(path_); }
 
+private:
+    std::filesystem::path path_;
+};
 
-
-
-
-
-
+}
 #endif
