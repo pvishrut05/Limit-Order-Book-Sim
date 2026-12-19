@@ -213,6 +213,14 @@ inline vec frame(const vec& msg){
     return res;
 }
 
+inline vec stream(std::initializer_list<vec> msgs){
+    vec out;
+    for (const vec& m : msgs) {
+        const vec f = frame(m);
+        out.insert(out.end(), f.begin(), f.end());
+    }
+    return out;
+}
 
 
 
