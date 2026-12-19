@@ -229,6 +229,10 @@ inline vec truncated(vec v, size_t n){
 }
 
 
+inline vec trailing(vec v, std::initializer_list<uint8_t> extra){
+    v.insert(v.end(), extra);
+    return v;
+}
 
 }
 
