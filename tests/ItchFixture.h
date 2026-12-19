@@ -222,6 +222,11 @@ inline vec stream(std::initializer_list<vec> msgs){
     return out;
 }
 
+inline vec truncated(vec v, size_t n){
+    assert(n <= v.size());
+    v.resize(v.size() - n);
+    return v;
+}
 
 
 
