@@ -56,7 +56,7 @@ private:
 
 
 
-    std::vector<uint8_t> buf_;
+    std::vector<uint8_t> buff;
     size_t pos = 0;
     size_t end = 0;
     ifstream filename;

@@ -14,13 +14,32 @@ constexpr size_t minWin = 11;
 
 
 ItchReader::ItchReader(const string& path, size_t bytes = 1u << 20) 
-:buf_(max(bytes, maxWin)), filename(path, ios::binary){
+:buff(max(bytes, maxWin)), filename(path, ios::binary){
 
 
     if(!filename.is_open()){
         stop(Termination::OpenFailed, "could not open" + path, 0);
     }
 }
+
+void ItchReader::refill(){
+    const size_t r = end - pos;
+
+    if(r > 0 && pos > 0){
+        memmove(buff.data(), buff.data() + pos, r);
+    }
+    pos = 0;
+    end = r;
+
+    filename.read(reinterpret_cast<char*>(buff.data() + end), static_cast<streamsize>(buff.size() - end));
+    const streamsize gcount = filename.gcount();
+
+    if(gcount <= 0) {fileExhausted = true; return;}
+    end += static_cast<size_t>(gcount);
+    if(filename.eof()) fileExhausted = true;
+
+}
+
 
 
 
