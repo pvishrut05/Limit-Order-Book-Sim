@@ -104,13 +104,22 @@ bool ItchReader::next(ItchMessage& out){
     out.length = len;
     out.offset = off;
 
-    pos += len;
-    bytesConsed += len;
+    pos += 2u + len;
+    bytesConsed += 2u + len;
     ++msgSeen;
     return true;
 }
 
+const char* ItchReader::termination_io(Termination t){
+    switch(t){
+        case Termination::Running : return "Running";
+        case Termination::CleanEOF:      return "CleanEof";
+        case Termination::TrailingBytes: return "TrailingBytes";
+        case Termination::TruncatedBody: return "TruncatedBody";
+        case Termination::BadFraming:    return "BadFraming";
+        case Termination::OpenFailed:    return "OpenFailed";
+    } 
 
-bool next(ItchMessage& out){
+    return "unknown";
 
 }

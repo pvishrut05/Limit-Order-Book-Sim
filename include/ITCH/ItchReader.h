@@ -47,6 +47,15 @@ public:
         return msgSeen;
     }
 
+    uint64_t error_offset() const {return errorOffset;}
+    
+    uint64_t lengthMismatch() const {return lenMismatch;}
+    
+    const string& cerror() const {return error;}
+
+    static const char* termination_io(Termination t);
+
+
 
 
 private:
