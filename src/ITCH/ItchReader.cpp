@@ -51,7 +51,64 @@ void ItchReader::stop(Termination t, string y, uint64_t at){
     errorOffset = at;
 }
 
+bool ItchReader::next(ItchMessage& out){
+    if(termStatus != Termination::Running) return false;
 
+    const size_t avail = available(maxWin);
+    if(avail == 0){
+        termStatus = Termination::CleanEOF;
+    }
+
+    if(avail < 2){
+        trailingB = avail;
+        stop(Termination::TrailingBytes, "file ends with " 
+            + to_string(avail) + 
+            " bytes where a length prefix should be", 
+            bytesConsed);
+    }
+
+    const uint64_t off = bytesConsed;
+    const uint16_t len = be16(buff.data() + pos);
+
+    if(len < minWin || len > maxWin){
+        stop(Termination::BadFraming,
+        "implausible length prefix " + to_string(len) 
+        + " expected inbetween " + to_string(minWin) 
+        + " to " + to_string(maxWin), off);
+
+        return false;
+    }
+
+    if(avail - 2 < len){
+        trailingB = avail;
+        stop(Termination::TruncatedBody,
+             "length prefix says " + std::to_string(len) + " but only " +
+             std::to_string(avail - 2) + " body byte(s) remain",
+             off);
+        return false;
+    }
+
+    
+    //
+    //
+    //This is the main logic of next;
+    //
+    //
+    const uint8_t* ptr = buff.data() + pos + 2;
+
+    if(!itchLengthOk(ptr[0], len)) ++lenMismatch;
+    out.type = ptr[0];
+    out.locate = be16(ptr + 1);
+    out.timestamp = be48(ptr+5);
+    out.msg = ptr;
+    out.length = len;
+    out.offset = off;
+
+    pos += len;
+    bytesConsed += len;
+    ++msgSeen;
+    return true;
+}
 
 
 bool next(ItchMessage& out){
