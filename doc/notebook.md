@@ -44,3 +44,5 @@ MP4: The full construction and a diff harness
 12-18-2026. Moving on to working on the ItchReader, and hopeful get to scans. I am starting ItchReader through creating the test cases first and then moving onto actually implementing all the things that I need. I then plan to update ItchLocates with ScanStats member variables. 
 
 12-20-2026. Finished working on the first testing, now I am struggling with ItchReader. 
+
+12-21-2026. I finially understand how to make ItchReader. Working on this and hopefully finish MP1 by today.

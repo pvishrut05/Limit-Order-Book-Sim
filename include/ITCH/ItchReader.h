@@ -11,11 +11,13 @@
 #include <utility>
 
 #include "ItchMessage.h"
+#include "ItchLengths.h"
+
 using namespace std;
 
 class ItchReader{
 public:
-    enum class Termination { Running, CleanEOF, TrailingBytes, TruncatedBody };
+    enum class Termination { Running, CleanEOF, TrailingBytes, TruncatedBody, BadFraming, OpenFailed };
                                                         //1u is unsigned 2, doing << by 20 is basically 2^20
     explicit ItchReader(const string& filename, size_t bytes = 1u << 20){
 
@@ -43,10 +45,6 @@ public:
     
     uint64_t messagesSeen() const{
         return msgSeen;
-    }
-    
-    bool isOpen() const{
-        return filename.is_open();
     }
 
 
