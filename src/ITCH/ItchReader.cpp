@@ -45,6 +45,12 @@ size_t ItchReader::available(size_t w){
     return end - pos;
 }
 
+void ItchReader::stop(Termination t, string y, uint64_t at){
+    termStatus = t;
+    error = move(y);
+    errorOffset = at;
+}
+
 
 
 
