@@ -7,6 +7,10 @@
 #include "BookDiff.h"
 #include "Apply.h"
 
+//Itch
+#include "../include/ITCH/ItchReader.h"
+
+
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -24,7 +28,7 @@ int main(int argc, char* argv[]){
     size_t limit = 624040;
     size_t seedr = 0;
     int level = 10;
-    string message, book;
+    string message, book, itchPath;
     bool no_seed = false;
     bool diffCheck = true;
    
@@ -33,15 +37,33 @@ int main(int argc, char* argv[]){
     for(int i = 1; i < argc; i++){
         string a = argv[i];
         if(a == "--levels" && argc > i + 1) level = stoi(argv[++i]);
-        else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
-        else if(a == "--limit" && argc > i + 1) limit = stoi(argv[++i]);
-        else if(a == "--messages" && argc > i + 1) message = argv[++i];
-        else if(a == "--book" && argc > i + 1) book = argv[++i];
-        else if( a == "--no-seed") no_seed = true;
-        else if(a == "--seed" && argc > i + 1) seedr = stoull(argv[++i]);
-        else if( a == "--no-diff") diffCheck = false;
+        else if(a == "--itch" && argc > i + 1) itchPath = argv[++i];
+        // else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
+        // else if(a == "--limit" && argc > i + 1) limit = stoi(argv[++i]);
+        // else if(a == "--messages" && argc > i + 1) message = argv[++i];
+        // else if(a == "--book" && argc > i + 1) book = argv[++i];
+        // else if( a == "--no-seed") no_seed = true;
+        // else if(a == "--seed" && argc > i + 1) seedr = stoull(argv[++i]);
+        // else if( a == "--no-diff") diffCheck = false;
         else {cerr << "Unknown command line argument "; return 2;}
     }
+    
+//Itch
+
+    ItchReader r(itchPath);
+    if(!r.is_open()){ /* MP3*/}
+    ItchMessage m;
+    while(r.next(m)){/*MP3. Decoding*/}
+
+    if(r.termination() != ItchReader::Termination::CleanEOF){
+        /*Handle error here*/
+    } 
+
+    
+
+
+
+
 
     if(message.empty() || book.empty()){
         cerr << "Usage Note: replay --messages <csv> --book <csv>\n"

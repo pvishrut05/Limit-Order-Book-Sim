@@ -19,17 +19,11 @@ class ItchReader{
 public:
     enum class Termination { Running, CleanEOF, TrailingBytes, TruncatedBody, BadFraming, OpenFailed };
                                                         //1u is unsigned 2, doing << by 20 is basically 2^20
-    explicit ItchReader(const string& filename, size_t bytes = 1u << 20){
-
-        ifstream file(filename, std::ios::binary);
-
-    // if(!isOpen()){
-    //     error = "Failed to open file name: ";
-        
-    // }
-    }
+    explicit ItchReader(const string& filename, size_t bytes = 1u << 20);
 
     bool next(ItchMessage& out);
+
+    bool is_open() const {return filename.is_open();}
 
     Termination termination() const{
         return termStatus;
