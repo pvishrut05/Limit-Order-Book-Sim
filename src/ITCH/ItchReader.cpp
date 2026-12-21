@@ -40,6 +40,11 @@ void ItchReader::refill(){
 
 }
 
+size_t ItchReader::available(size_t w){
+    if(end - pos < w && !fileExhausted) refill();
+    return end - pos;
+}
+
 
 
 
