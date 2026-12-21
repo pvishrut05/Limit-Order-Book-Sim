@@ -62,6 +62,10 @@ bool buildLocateMap(const string& path, LocateMap& out, string& error){
 
                 out[locate] = std::move(ticker);
             }
+            if(msgLen == 36 && ptr[0] == 'A'){
+                return true;
+            }
+
 
             ptr += msgLen;
         }
