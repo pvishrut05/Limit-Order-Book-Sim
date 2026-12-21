@@ -252,7 +252,7 @@ inline vec system_event_day(){
 
 class TempItch {
 public:
-    explicit TempItch(const vec& bytes){
+    explicit TempItch(const vec& v){
         static int counter = 0;
         const auto tick =
             std::chrono::steady_clock::now().time_since_epoch().count();
@@ -262,11 +262,11 @@ public:
 
         std::ofstream f(path_, std::ios::binary | std::ios::trunc);
         assert(f.is_open() && "could not open fixture temp file");
-        if (!bytes.empty())
-            f.write(reinterpret_cast<const char*>(bytes.data()),
-                    static_cast<std::streamsize>(bytes.size()));
+        if (!v.empty())
+            f.write(reinterpret_cast<const char*>(v.data()),
+                    static_cast<std::streamsize>(v.size()));
         f.close();
-        assert(std::filesystem::file_size(path_) == bytes.size());
+        assert(std::filesystem::file_size(path_) == v.size());
     }
 
     ~TempItch(){

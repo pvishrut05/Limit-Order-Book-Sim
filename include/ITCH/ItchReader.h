@@ -27,14 +27,14 @@ public:
 
 private:
     std::vector<uint8_t> buf_;
-    size_t   pos = 0;
-    size_t   end = 0;
+    size_t pos = 0;
+    size_t end = 0;
     ifstream filename;
-    bool     fileExhausted = false;
+    bool fileExhausted = false;
     uint64_t bytesConsed = 0;
     uint64_t msgSeen  = 0;
     Termination termStatus = Termination::Running;
-    size_t   trailingB = 0;
+    size_t trailingB = 0;
 };
 
 
