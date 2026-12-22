@@ -11,7 +11,7 @@ bool split_by_locate(const std::string& in_path,
         return false;
     }
 
-    ofstream o(out_path, ios::binary || ios::trunc);
+    ofstream o(out_path, ios::binary | ios::trunc);
     if(!o.is_open()){
         error = "Out path couldn't be opened in split_by_locate: " + out_path;
         return false;
@@ -35,6 +35,7 @@ bool split_by_locate(const std::string& in_path,
 
         if(sys) ++out.system_kept;
         else ++out.locate_kept;
+
         ++out.messages_kept;
         out.bytes_written += 2u + m.length;
     }
@@ -47,7 +48,7 @@ bool split_by_locate(const std::string& in_path,
     }
 
     o.close();
-    if(r.termination() != ItchReader::Termination::Running){
+    if(r.termination() != ItchReader::Termination::CleanEOF){
         error = r.cerror();
         return false;
     } 

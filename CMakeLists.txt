@@ -57,7 +57,7 @@ add_executable(test
     tests/test_itch_length.cpp
     tests/test_be.cpp
     tests/test_itch_reader.cpp
-
+    tests/test_itch_splitter.cpp
 
 )
 target_link_libraries(test PRIVATE LOBSim)
