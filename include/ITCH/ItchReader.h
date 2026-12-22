@@ -13,7 +13,6 @@
 #include "ItchMessage.h"
 #include "ItchLengths.h"
 
-using namespace std;
 
 class ItchReader{
 public:

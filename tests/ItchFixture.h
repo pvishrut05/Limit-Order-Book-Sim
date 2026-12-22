@@ -68,7 +68,7 @@ inline vec finish(vec v){
 inline vec system_event(uint64_t ts_ns, char code, uint16_t locate = 0){
     vec v = header('S', locate, ts_ns);
     putch(v, code);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec stock_directory(uint16_t locate, uint64_t ts_ns, string_view sym){
@@ -87,7 +87,7 @@ inline vec stock_directory(uint16_t locate, uint64_t ts_ns, string_view sym){
     putch(v, 'N');            // ETP flag
     put32(v, 0);              // ETP leverage factor
     putch(v, 'N');            // inverse indicator
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec trading_action(uint16_t locate, uint64_t ts_ns, string_view sym, char state, string_view reason = ""){
@@ -96,7 +96,7 @@ inline vec trading_action(uint16_t locate, uint64_t ts_ns, string_view sym, char
     putch(v, state);
     putch(v, ' ');
     ascii(v, reason, 4);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec add(uint16_t locate, uint64_t ts_ns, uint64_t ref, char side,
@@ -107,7 +107,7 @@ inline vec add(uint16_t locate, uint64_t ts_ns, uint64_t ref, char side,
     put32(v, shares);
     put_sym(v, sym);
     put32(v, price_e4);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec add_mpid(uint16_t locate, uint64_t ts_ns, uint64_t ref, char side,
@@ -120,7 +120,7 @@ inline vec add_mpid(uint16_t locate, uint64_t ts_ns, uint64_t ref, char side,
     put_sym(v, sym);
     put32(v, price_e4);
     ascii(v, mpid, 4);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 
@@ -130,7 +130,7 @@ inline vec executed(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     put64(v, ref);
     put32(v, shares);
     put64(v, match);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec executed_price(uint16_t locate, uint64_t ts_ns, uint64_t ref,
@@ -142,7 +142,7 @@ inline vec executed_price(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     put64(v, match);
     putch(v, printable);      // 'Y' or 'N'
     put32(v, exec_price_e4);  // tape price, NOT the resting price
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec cancel(uint16_t locate, uint64_t ts_ns, uint64_t ref,
@@ -150,13 +150,13 @@ inline vec cancel(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     vec v = header('X', locate, ts_ns);
     put64(v, ref);
     put32(v, shares);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec del(uint16_t locate, uint64_t ts_ns, uint64_t ref){
     vec v = header('D', locate, ts_ns);
     put64(v, ref);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec replace(uint16_t locate, uint64_t ts_ns, uint64_t old_ref,
@@ -166,7 +166,7 @@ inline vec replace(uint16_t locate, uint64_t ts_ns, uint64_t old_ref,
     put64(v, new_ref);
     put32(v, shares);
     put32(v, price_e4);
-    return finish(move(v));                     // note: no side field
+    return finish(std::move(v));                     // note: no side field
 }
 
 inline vec hidden_trade(uint16_t locate, uint64_t ts_ns, uint64_t ref,
@@ -179,7 +179,7 @@ inline vec hidden_trade(uint16_t locate, uint64_t ts_ns, uint64_t ref,
     put_sym(v, sym);
     put32(v, price_e4);
     put64(v, match);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec cross(uint16_t locate, uint64_t ts_ns, uint64_t shares,
@@ -191,13 +191,13 @@ inline vec cross(uint16_t locate, uint64_t ts_ns, uint64_t shares,
     put32(v, price_e4);
     put64(v, match);
     putch(v, cross_type);     // 'O' 'C' 'H' 'I'
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec broken_trade(uint16_t locate, uint64_t ts_ns, uint64_t match){
     vec v = header('B', locate, ts_ns);
     put64(v, match);          // names a trade, not an order
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec opaque(char type, uint16_t locate, uint64_t ts_ns){
@@ -205,7 +205,7 @@ inline vec opaque(char type, uint16_t locate, uint64_t ts_ns){
     assert(len >= 12 && "opaque() needs a type with a known length");
     vec v = header(type, locate, ts_ns);
     v.resize(len, 0xAA);
-    return finish(move(v));
+    return finish(std::move(v));
 }
 
 inline vec frame(const vec& msg){

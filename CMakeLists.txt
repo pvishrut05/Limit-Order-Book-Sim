@@ -56,7 +56,7 @@ add_executable(test
     tests/test_order_book_remove.cpp
     tests/test_itch_length.cpp
     tests/test_be.cpp
-
+    tests/test_itch_reader.cpp
 
 
 )
