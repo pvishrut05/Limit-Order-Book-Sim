@@ -4,6 +4,7 @@
 #include <cstdint>
 #include "ItchReader.h"
 
+
 struct SystemEvent {
     char code;
     uint64_t timestamp_ns;

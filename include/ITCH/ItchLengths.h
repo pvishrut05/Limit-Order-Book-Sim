@@ -38,4 +38,8 @@ inline bool itchLengthOk(uint8_t type, uint16_t len){
     return expect == 0 || expect == len;
 }
 
+inline constexpr bool itchTypeKnown(uint8_t type){
+    return kItchMsgLen[type] != 0;
+}
+
 #endif
