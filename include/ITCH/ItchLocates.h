@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 #include <fstream>
+#include <optional>
 
 using namespace std;
 using LocateMap = std::unordered_map<uint16_t, std::string>;

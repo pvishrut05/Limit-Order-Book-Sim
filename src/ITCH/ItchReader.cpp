@@ -7,7 +7,7 @@
 
 namespace{
 
-constexpr size_t maxWin = maxItchMesLen;
+constexpr size_t maxWin = maxItchMesLen + 2;
 constexpr size_t minWin = 11;
 
 }

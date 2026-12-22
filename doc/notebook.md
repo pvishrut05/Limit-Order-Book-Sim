@@ -46,3 +46,5 @@ MP4: The full construction and a diff harness
 12-20-2026. Finished working on the first testing, now I am struggling with ItchReader. 
 
 12-21-2026. I finially understand how to make ItchReader. Working on this and hopefully finish MP1 by today.
+
+12-22-2026. I think I have finshied MP1, it looks good, but might have to come back when I am doing debugging for MP3. Everything that I needed for 
