@@ -4,7 +4,7 @@
 #include <string>
 #include "ScanStats.h"
 
-bool itchScan(const string& filename, ScanStats& out, string& err);
+bool itchScan(const string& filename, ScanStats& stats, string& err);
 
 
 #endif
