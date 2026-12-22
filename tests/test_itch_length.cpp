@@ -48,9 +48,9 @@ TEST_CASE("unlisted types fall through to trusting the prefix") {
     CHECK(kItchMsgLen[0]   == 0);
     CHECK(kItchMsgLen[255] == 0);
 
-    CHECK_FALSE(itchLengthOk('Z', 1));
-    CHECK_FALSE(itchLengthOk('Z', 4000));
-    CHECK_FALSE(itchLengthOk(0xFF, 7));
+    CHECK(itchLengthOk('Z', 1));
+    CHECK(itchLengthOk('Z', 4000));
+    CHECK(itchLengthOk(0xFF, 7));
 }
 
 TEST_CASE("itch_length_ok accepts only the documented length") {

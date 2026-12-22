@@ -28,6 +28,7 @@ bool itchScan(const string& filename, ScanStats& stats, string& err){
             stats.systemEvents.push_back(SystemEvent{static_cast<char>(m.msg[11]), m.timestamp});
         }
         
+        
 
     }
 
@@ -35,6 +36,8 @@ bool itchScan(const string& filename, ScanStats& stats, string& err){
     stats.bytesConsumed = r.bytesConsumed();
     stats.lengthMismatches = r.lengthMismatch();
     stats.lastTsNs = prevTs;
+    stats.termination = r.termination();
+    stats.trailingBytes = r.trailingBytes();
 
     if(r.termination() != ItchReader::Termination::CleanEOF){
         err = r.cerror();
