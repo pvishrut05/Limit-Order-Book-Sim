@@ -13,7 +13,7 @@ constexpr size_t minWin = 11;
 }
 
 
-ItchReader::ItchReader(const string& path, size_t bytes = 1u << 20) 
+ItchReader::ItchReader(const string& path, size_t bytes) 
 :buff(max(bytes, maxWin)), filename(path, ios::binary){
 
 
@@ -57,6 +57,7 @@ bool ItchReader::next(ItchMessage& out){
     const size_t avail = available(maxWin);
     if(avail == 0){
         termStatus = Termination::CleanEOF;
+        return false;
     }
 
     if(avail < 2){
@@ -65,6 +66,7 @@ bool ItchReader::next(ItchMessage& out){
             + to_string(avail) + 
             " bytes where a length prefix should be", 
             bytesConsed);
+        return false;
     }
 
     const uint64_t off = bytesConsed;
