@@ -145,7 +145,27 @@ void print_system_events(ostream& os, const ScanStats& s){
 //ITCH MP2
 
 void print_locate_summary(ostream& os, const LocateMap& m, const LocateScan& scan, string_view sym, optional<uint16_t> locate){
-    return;
+    os << "\n=== stock directory ===\n";
+    os << "  directory entries  " << scan.directoryEntries << '\n';
+    os << "  messages read      " << scan.messagesRead << '\n';
+    os << "  bytes read         " << scan.bytesRead << '\n';
+    os << "  stopped early      " << (scan.stoppedEarly ? "yes" : "no")
+       << (scan.stoppedEarly ? "  (broke at the first order-book message)"
+                              : "  (walked to EOF)") << '\n';
+    if(scan.duplicateLocates)
+        os << "  duplicate locates  " << scan.duplicateLocates << '\n';
+
+    // A handful of entries, so a wrong symbol offset is obvious on sight.
+    os << "  sample entries\n";
+    int shown = 0;
+    for(const auto& [code, sym] : m){
+        if(shown++ >= 6) break;
+        os << "      " << code << "  \"" << sym << "\"\n";
+    }
+
+    os << "  requested symbol   \"" << sym << "\"  ->  ";
+    if(locate) os << *locate << "   [OK]\n";
+    else       os << "not in this venue's directory   [FAIL]\n";
 }
 
 
