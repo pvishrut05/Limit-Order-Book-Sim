@@ -10,6 +10,8 @@
 //Itch
 #include "../include/ITCH/ItchReader.h"
 #include "../include/ITCH/ItchScan.h"
+#include "../include/ITCH/ItchLocates.h"
+#include "../include/ITCH/ItchSplitter.h"
 
 #include <iostream>
 #include <fstream>
@@ -18,7 +20,7 @@
 #include <chrono>
 #include <map>
 #include <filesystem>
-
+#include <iomanip>
 
 //0 on clean
 //1 on mismatch
@@ -29,9 +31,10 @@ int main(int argc, char* argv[]){
     size_t limit = 624040;
     size_t seedr = 0;
     int level = 10;
-    string message, book, itchPath;
+    string message, book, itchPath, symbol, splitPath;
     bool no_seed = false;
     bool diffCheck = true;
+    bool fullDirectory = false;
    
 
 //maybe seed and start are the same, will have to come back to this
@@ -39,6 +42,9 @@ int main(int argc, char* argv[]){
         string a = argv[i];
         if(a == "--levels" && argc > i + 1) level = stoi(argv[++i]);
         else if(a == "--itch" && argc > i + 1) itchPath = argv[++i];
+        else if(a == "--symbol" && argc > i + 1) symbol = argv[++i];
+        else if(a == " --split" && argc > i + 1) splitPath = argv[++i];
+        else if(a == "--full-directory" && argc > i + 1) fullDirectory = true;
         else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
         else if(a == "--limit" && argc > i + 1) limit = stoi(argv[++i]);
         else if(a == "--messages" && argc > i + 1) message = argv[++i];
