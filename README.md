@@ -101,6 +101,21 @@ data/INTC_2012-06-21_34200000_57600000_orderbook_10.csv
 
 The numbers in the filename are milliseconds after midnight: 34200000 is 09:30:00, 57600000 is 16:00:00. The `data/` directory is gitignored.
 
+Raw ITCH sample files come from Nasdaq's public server at https://emi.nasdaq.com/ITCH/ and go in `data/itch/`:
+
+```bash
+curl -f -C - -O "https://emi.nasdaq.com/ITCH/Nasdaq%20PSX%20ITCH/20190327.PSX_ITCH_50.gz"
+```
+
+816,988,479 bytes compressed, 1,846,164,990 decompressed. Nasdaq has pruned the `.md5sum` sidecars for the older dates, so integrity is verified with gzip's own trailer instead, which covers truncation and any corrupted byte:
+
+```bash
+gunzip -t 20190327.PSX_ITCH_50.gz && echo OK
+gunzip -k 20190327.PSX_ITCH_50.gz
+```
+
+Always pass `-f` to curl. Without it a 404 is written to disk under the requested filename, and an HTML error page named `.gz` fails in confusing ways later.
+
 INTC was chosen over AAPL because in 2012 INTC was a low-priced, tick-constrained stock with a one-cent spread and deep queues at every level, which is the regime where queue-position effects matter. That same property is what makes 10 levels a narrow price band, and is the reason the validation problem above shows up within seconds.
 
 ### LOBSTER format notes
@@ -108,12 +123,52 @@ INTC was chosen over AAPL because in 2012 INTC was a low-priced, tick-constraine
 Message file, 6 columns: Time, Type, OrderID, Size, Price, Direction.
 
 - Time is seconds after midnight with fractional nanoseconds. The reader parses it as two integers and combines them; it never goes through `double`.
-- Price is in units of 1/10000 dollar. 265200 is $26.52. The engine stores prices as integer ticks (price / 100 for a one-cent tick) and asserts `price % 100 == 0` on load.
+- Price is in units of 1/10000 dollar. 265200 is $26.52. The engine stores this raw value unchanged in a field named `price_e4`; there is no tick conversion and no divisibility assertion. ITCH prices carry the same unit, so the ITCH front-end feeds the book without converting.
 - Direction is 1 for the bid side, -1 for the ask side. On an execution (type 4 or 5), Direction refers to the side of the resting order that was hit, not the aggressor. A type-4 with Direction -1 means a resting sell was executed, so a buyer crossed the spread.
 - Type 2 (partial cancel): Size is the amount removed, not the new remaining size.
 - Types 5, 6, 7 do not change visible depth and are handled as explicit no-ops.
 
 Orderbook file, 40 columns for level 10: ask price 1, ask size 1, bid price 1, bid size 1, ask price 2, and so on. Row k of the orderbook file is the book state after message k. Unoccupied levels are padded with a large sentinel price and size 0; the reader treats these as "no level," never as a price.
+
+## ITCH front-end (MP1)
+
+The LOBSTER path is bounded by the dataset's visible-price window. Removing that bound means reading the feed LOBSTER itself reads: Nasdaq TotalView-ITCH 5.0, in BinaryFILE format, where every message is a 2-byte big-endian length prefix followed by that many bytes of message. The first byte of each message is an ASCII type code and the next ten are a header every type shares.
+
+MP1 is framing with no field decoding: walk the whole file by length prefix, decode the 11-byte header only, count everything, and land exactly on end of file. One mis-framed message desynchronizes every message after it, so the file must be consumed to the byte before anything downstream can be trusted.
+
+### What is built
+
+| Component | Responsibility |
+|---|---|
+| `be.h` | `be16`, `be32`, `be48`, `be64`. Byte-indexed shifts rather than pointer casts, so there is no alignment or strict-aliasing issue and nothing to sign-extend. `be48` is separate because six bytes cannot be `memcpy`'d into a `uint64_t` and byteswapped. |
+| `ItchLengths.h` | Message length per type byte, indexed by the raw byte. A zero entry means "no length on record", in which case the prefix is authoritative. Also carries the framing bounds. |
+| `ItchMessage` | What framing knows without a type-specific decoder: type, locate, timestamp, message pointer, length, file offset. The pointer is a borrowed view into the reader's buffer, valid only until the next `next()`. |
+| `ItchReader` | Buffered pull iterator. Owns a fixed window, refills by moving the unconsumed tail to the front and reading in behind it, and reports one of six terminations. |
+| `ItchScan` | Drives the reader and fills `ScanStats`: per-type histogram, message and byte totals, first and last timestamp, timestamp regressions, length mismatches, unlisted types, and the system-event sequence. |
+| `ItchSplitter` | Writes a single symbol's messages back out in the same BinaryFILE format, keeping every `S` and `R` so the result is self-describing. |
+| `ItchLocates` | Builds locate to symbol from the `R` block. |
+
+### Design notes
+
+**The window removes split-message handling entirely.** A naive buffered reader has to cope with a length prefix or a body straddling a refill. Because ITCH messages have a known small maximum, the reader instead guarantees that a prefix plus the longest possible message is always resident, which means one refill per message is sufficient and no pointer can be invalidated mid-message. `available()` is therefore called exactly once per message, before the message pointer is taken.
+
+**Three kinds of ending, not two.** `CleanEOF` means the cursor landed exactly on a message boundary. `TrailingBytes` means fewer than two bytes remained where a prefix should be. `TruncatedBody` means a prefix was read and the file ended before its body. They indicate different faults, so they are distinguished rather than collapsed into a boolean.
+
+**Two framing checks that do not depend on each other.** A length prefix outside the plausible range stops the walk, because a desynchronized reader reads a body byte as a length and almost always gets something large, which fires within a few messages of the actual desync. Separately, ITCH timestamps are written in event order, so a count of timestamp regressions catches a desync even when every length happens to look plausible. A clean file reports zero of both.
+
+**A length that disagrees with the table is counted, not fatal.** The table could be wrong for a type the engine does not decode, so the prefix stays authoritative for advancing and the disagreement is recorded. This becomes a hard failure in MP3, once every offset has been verified against the specification.
+
+**The reader does not know the book exists.** `ItchReader` returns data; `main` drives the loop. The scan, the locate map and the splitter all run with no `OrderBook` in existence, and `apply()` stays the single seam that lets the LOBSTER and ITCH front-ends feed the same engine.
+
+### Reference reconstruction
+
+MP4 diffs against an independent reconstructor rather than against LOBSTER. Two candidates were evaluated by running both on synthetic ITCH input.
+
+`meatpy` was rejected. It truncates timestamps to microseconds, which breaks a join key on a nanosecond feed where two messages routinely share a microsecond. It emits prices as dollars in a float. Its recorder snapshots the book *before* applying each event while stamping the row with that event's timestamp, so every row is the state after the previous message. And it emits no row at all for non-displayable trades.
+
+`martinobdl/ITCH` was chosen. It writes a message file and a book file keyed on the same event, keeps timestamps as integer nanoseconds, records state *after* the event, and emits a message row for `P` while correctly leaving the book unchanged. It needs `#include <cstdint>` added to `include/utility.hpp` to compile on a current toolchain, and its output carries prices as doubles in dollars at six significant digits, which loses a digit on sub-penny prices above $100; both are patched before use.
+
+The reference is patched for output format only and frozen before the first diff. Any later change to its reconstruction logic must be justified from the specification, decided before seeing which way it moves the comparison. A reference edited to agree with the engine is a mirror, and a clean diff against a mirror proves nothing.
 
 ## Building
 
@@ -170,6 +225,7 @@ The sanitizer flags are applied to both the compiler and the linker in the debug
 | `--levels` | N | 5 | Number of levels per side to compare against the reference. Levels beyond the top 5 are known to diverge (see the validation problem). |
 | `--limit` | N | none | Stop after N messages. Used with `--seed` to isolate a window for debugging. |
 | `--no-diff` | none | off | Skip the reference comparison. For timing runs only. Output states that no comparison was performed. |
+| `--itch` | path | none | Scan a raw ITCH 5.0 BinaryFILE and print the MP1 report. Mutually exclusive with the LOBSTER flags; the program scans and exits. |
 
 Exit codes: 0 for a clean match over the compared range, 1 for a mismatch, 2 for a usage or file error.
 
@@ -222,12 +278,12 @@ Removals for unknown order IDs are expected (they reference pre-window depth) an
 ```
 LOBSTER CSV reader ──┐
                      ├──▶ NormalizedMessage ──▶ apply() ──▶ OrderBook ──▶ TopOfBook ──▶ BookDiff
-ITCH 5.0 parser ─────┘   (planned)                                            ▲
+ItchReader ──────────┘  (MP1 done)                                            ▲
                                                                               │
                                                     ReferenceBookReader ──────┘
 ```
 
-`NormalizedMessage` is a flat struct (`uint64_t timestamp_ns`, type, `uint64_t order_id`, `uint32_t size`, `int64_t price_ticks`, `int8_t side`) and is the contract between every layer. `apply()` is a free function taking one message; it does not know where the message came from, which is what lets the ITCH front-end drop in without touching the book.
+`NormalizedMessage` is a flat struct (`uint64_t timestamp_ns`, type, `uint64_t order_id`, `uint64_t new_order_id`, `uint32_t size`, `int64_t price_e4`, `int8_t side`) and is the contract between every layer. `new_order_id` is populated only by type 8, replace. `apply()` is a free function taking one message; it does not know where the message came from, which is what lets the ITCH front-end drop in without touching the book.
 
 The current `OrderBook` is deliberately the simple version:
 
@@ -244,8 +300,12 @@ Two sorted maps holding aggregate size per price, one hash map so removals can f
 ```
 CMakeLists.txt
 include/            headers
+include/ITCH/       be, ItchLengths, ItchMessage, ItchReader, ScanStats, ItchScan,
+                    ItchLocates, ItchSplitter
 src/                lobster_reader, reference_book, book_diff, order_book, main
+src/ITCH/           ItchReader, ItchScan, ItchLocates, ItchSplitter
 tests/              doctest cases (test_main.cpp holds the doctest main)
+tests/ItchFixture.h synthetic ITCH message builders for tests
 third_party/        doctest.h (vendored, single header, MIT)
 data/               LOBSTER CSVs (gitignored)
 docs/               notebook, decisions, benchmarks
@@ -261,6 +321,8 @@ cmake --build build/debug -j
 
 Run under the debug build so the sanitizers are active. `./build/debug/tests -ltc` lists cases; `-tc="*pattern*"` runs a subset.
 
+`tests/test_be.cpp`, `tests/test_itch_length.cpp`, `tests/test_itch_reader.cpp` and `tests/test_itch_splitter.cpp` cover the ITCH front-end; the rest cover the book and the diff.
+
 Coverage includes: identical rows compare equal; size and price differences caught at the correct level and side; engine book thinner than reference (occupancy reported, no out-of-bounds read); reference thinner than engine; sanity checks reject crossed books, zero-size levels, and out-of-order prices; add/reduce/remove/execute against known and unknown IDs; a full delete emptying a level; a partial reduce leaving size behind.
 
 ## Known limitations
@@ -268,9 +330,9 @@ Coverage includes: identical rows compare equal; size and price differences caug
 - **Top-5 exact match across the full day is not achievable from this dataset.** See the validation problem. The engine is exactly correct from any seed until the reference dataset's window artifact reaches the compared levels, roughly 640 events on this day.
 - **Levels beyond 5 diverge earlier.** The window artifact reaches deeper levels first.
 - **Class-3 divergences (silent absorption) are not self-detectable.** The engine can flag clamps and out-of-band prices on its own. It cannot know that a removal it honored cleanly corresponded to an Add it never saw. Those are found only by diffing.
-- **No replace message.** LOBSTER decomposes exchange-level replaces into delete-then-add before export, so the engine has never processed one. The ITCH parser will have to do that decomposition itself, since ITCH carries replace as a single message.
+- **Replace is handled natively, not decomposed.** LOBSTER decomposes exchange-level replaces into delete-then-add before export, so the LOBSTER path never emits one. ITCH carries replace as a single `U` message that does not include a side, so the parser cannot decompose it without duplicating the book's reference-to-side map. `OrderBook::Replace` resolves the side from the resting order instead, and `NormalizedMessage` gained type 8 and a second ID field for it.
 - **No per-order FIFO within a level.** The book holds aggregate size per price. This is sufficient for the LOBSTER comparison (which is also aggregate) and insufficient for queue-position tracking, which is a later layer.
-- **The reader loads everything into memory.** Fine for 624k rows; not viable for a full ITCH day (~100M messages). The ITCH front-end will stream.
+- **The LOBSTER reader loads everything into memory.** Fine for 624k rows; not viable for a full ITCH day. The ITCH front-end streams instead: `ItchReader` is a pull iterator over a fixed window, so working set is independent of file size. The order map remains the only structure that grows with the data.
 
 ## Benchmarks
 
@@ -282,11 +344,13 @@ Replay time excludes the reference diff (`--no-diff`). Debug-build timings are n
 
 ## Roadmap
 
-1. **ITCH 5.0 binary parser.** Nasdaq's public sample files (BX and PSX venues, 2019-2020) in BinaryFILE format: 2-byte big-endian length prefix, then the message. Messages A, F, E, C, X, D, U, plus system events and stock directory. Field-by-field `memcpy` and byteswap; no pointer casts, no packed structs. Streaming, not loaded.
-2. **Full-day validation from ITCH.** Reconstruct from the start of the trading day with no seed. Diff against an independent open-source reconstructor (meatpy or martinobdl/ITCH) run on the same file. Unknown order IDs become a hard assertion failure, since the full feed contains every Add.
-3. **Performance rewrite.** Arena-allocated order pool with `uint32_t` indices, intrusive FIFO per level, tick-indexed price array, `mmap` input. Measured against the `std::map` baseline above.
-4. **Matching engine and fill simulation.** Shadow book for simulated orders (never touching the historical book), queue-position tracking distinguishing cancel-driven from execution-driven advancement, configurable latency, markout measurement.
-5. **Strategy API.** `on_book_update` / `on_fill` callbacks; naive two-sided market maker, queue-aware market maker, liquidity-taking baseline. PnL, fill rate, markout at 100ms and 1s, inventory, slippage vs arrival.
+1. **ITCH 5.0 framing (MP1).** Done. See the ITCH front-end section. Walks a raw BinaryFILE to exactly end of file, decoding the shared header only.
+2. **Locate map and symbol filter (MP2).** Parse the `R` block into locate to symbol, break at the first `A` since the directory is entirely at the front of the file, and emit a per-symbol split file in the same format.
+3. **Full decode (MP3).** `A F E C X D U P Q H` into `NormalizedMessage`. One test per type decoding a hand-built byte array with known values, including a timestamp with a byte above `0x7F` and a replace whose new price differs from the old. Unknown order references become a hard failure on this front-end: the full feed from the start of the day contains every Add, so an unresolved reference has no honest fallback.
+4. **Full-day validation from ITCH (MP4).** Reconstruct from an empty book at the `O` message with no seed, and diff event by event against a patched `martinobdl/ITCH` on the same input.
+5. **Performance rewrite.** Arena-allocated order pool with `uint32_t` indices, intrusive FIFO per level, tick-indexed price array, `mmap` input. Measured against the `std::map` baseline above.
+6. **Matching engine and fill simulation.** Shadow book for simulated orders (never touching the historical book), queue-position tracking distinguishing cancel-driven from execution-driven advancement, configurable latency, markout measurement.
+7. **Strategy API.** `on_book_update` / `on_fill` callbacks; naive two-sided market maker, queue-aware market maker, liquidity-taking baseline. PnL, fill rate, markout at 100ms and 1s, inventory, slippage vs arrival.
 
 ## References
 
