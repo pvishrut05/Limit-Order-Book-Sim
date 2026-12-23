@@ -16,9 +16,9 @@ void print_mismatch(ostream& os, size_t event_idx, const NormalizedMessage& nm, 
 std::string hhmmss(uint64_t ns);
 std::string secondsNs(uint64_t ns);
 
-void print_scan_summary(const ScanStats& s);
-void print_type_histogram(const ScanStats& s);
-void print_system_events(const ScanStats& s);
+void print_scan_summary(ostream& os, const ScanStats& s, uint64_t fileBytes);
+void print_type_histogram(ostream& os, const ScanStats& s);
+void print_system_events(ostream& os, const ScanStats& s);
 
 
 #endif
