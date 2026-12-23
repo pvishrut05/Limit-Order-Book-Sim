@@ -142,6 +142,14 @@ void print_system_events(ostream& os, const ScanStats& s){
 }
 
 
+//ITCH MP2
+
+void print_locate_summary(ostream& os, const LocateMap& m, const LocateScan& scan, string_view sym, optional<uint16_t> locate){
+    return;
+}
+
+
+
 //void print_mismatch(ostream& os, NormalizedMessage& nm, DiffResult& d, TopOfBook& mine, TopOfBook& ref, int lvl); 
 
 // std::string hhmmss(uint64_t ts_ns) {
