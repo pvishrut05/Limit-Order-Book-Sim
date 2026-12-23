@@ -22,6 +22,71 @@
 #include <filesystem>
 #include <iomanip>
 
+
+namespace{
+
+    uint64_t fileBytesOf(const string& path){
+        error_code ec;
+        const auto sz = filesystem::file_size(path);
+        return ec ? 0 : static_cast<uint64_t>(sz);
+    }
+
+    bool scanAndReport(const string& itchPath, const char* label, ScanStats& stats){
+        uint64_t fileBytes = fileBytesOf(itchPath);
+        string err;
+
+        using sclock = chrono::steady_clock;
+        const auto t0 = sclock::now();
+        const bool ok = itchScan(itchPath, stats, err);
+        const auto t1 = sclock::now();
+
+        cout << "\n---- " << label << ": " << itchPath << " ----\n";
+        print_scan_summary(cout, stats, fileBytes);
+        print_type_histogram(cout, stats);
+        print_system_events(cout, stats);
+
+        const auto ms =
+            chrono::duration_cast<chrono::milliseconds>(t1 - t0).count();
+        cout << "\nscan time " << ms << " ms";
+        if(ms > 0){
+            const double mps = static_cast<double>(stats.messages)
+                             / (static_cast<double>(ms) / 1000.0) / 1e6;
+            const auto f = cout.flags();
+            const auto p = cout.precision();
+            cout << "   (" << std::fixed << std::setprecision(2) << mps << "M msg/s)";
+            cout.flags(f);
+            cout.precision(p);
+        }
+        cout << '\n';
+
+        if(!ok){
+            cerr << "\nscan failed: " << err;
+            if(stats.termination != ItchReader::Termination::OpenFailed)
+                cerr << "  at byte offset in the error above";
+            cerr << '\n';
+            return false;
+        }
+
+        const bool clean =
+            stats.bytesConsumed      == fileBytes &&
+            stats.tsRegressions      == 0 &&
+            stats.lengthMismatches   == 0 &&
+            stats.unknownTypes       == 0 &&
+            stats.systemEvents.size() == 6;
+
+        return clean;
+    }
+
+}
+
+
+
+
+
+
+
+
+
 //0 on clean
 //1 on mismatch
 //2 on usage or file error
