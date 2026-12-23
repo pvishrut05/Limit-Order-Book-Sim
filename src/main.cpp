@@ -9,7 +9,7 @@
 
 //Itch
 #include "../include/ITCH/ItchReader.h"
-
+#include "../include/ITCH/ItchScan.h"
 
 #include <iostream>
 #include <fstream>
@@ -17,6 +17,7 @@
 #include <string>
 #include <chrono>
 #include <map>
+#include <filesystem>
 
 
 //0 on clean
@@ -38,26 +39,74 @@ int main(int argc, char* argv[]){
         string a = argv[i];
         if(a == "--levels" && argc > i + 1) level = stoi(argv[++i]);
         else if(a == "--itch" && argc > i + 1) itchPath = argv[++i];
-        // else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
-        // else if(a == "--limit" && argc > i + 1) limit = stoi(argv[++i]);
-        // else if(a == "--messages" && argc > i + 1) message = argv[++i];
-        // else if(a == "--book" && argc > i + 1) book = argv[++i];
-        // else if( a == "--no-seed") no_seed = true;
-        // else if(a == "--seed" && argc > i + 1) seedr = stoull(argv[++i]);
-        // else if( a == "--no-diff") diffCheck = false;
+        else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
+        else if(a == "--limit" && argc > i + 1) limit = stoi(argv[++i]);
+        else if(a == "--messages" && argc > i + 1) message = argv[++i];
+        else if(a == "--book" && argc > i + 1) book = argv[++i];
+        else if( a == "--no-seed") no_seed = true;
+        else if(a == "--seed" && argc > i + 1) seedr = stoull(argv[++i]);
+        else if( a == "--no-diff") diffCheck = false;
         else {cerr << "Unknown command line argument "; return 2;}
     }
     
 //Itch
 
-    ItchReader r(itchPath);
-    if(!r.is_open()){ /* MP3*/}
-    ItchMessage m;
-    while(r.next(m)){/*MP3. Decoding*/}
+    //Itch
+    if(!itchPath.empty()){
 
-    if(r.termination() != ItchReader::Termination::CleanEOF){
-        /*Handle error here*/
-    } 
+        uint64_t fileBytes = 0;
+        {
+            std::error_code ec;
+            const auto sz = std::filesystem::file_size(itchPath, ec);
+            if(!ec) fileBytes = static_cast<uint64_t>(sz);
+        }
+
+        ScanStats stats;
+        string err;
+
+        using sclock = chrono::steady_clock;
+        const auto t0 = sclock::now();
+        const bool ok = itchScan(itchPath, stats, err);
+        const auto t1 = sclock::now();
+
+        print_scan_summary(cout, stats, fileBytes);
+        print_type_histogram(cout, stats);
+        print_system_events(cout, stats);
+
+        const auto ms =
+            chrono::duration_cast<chrono::milliseconds>(t1 - t0).count();
+        cout << "\nscan time " << ms << " ms";
+        if(ms > 0){
+            const double mps = static_cast<double>(stats.messages)
+                             / (static_cast<double>(ms) / 1000.0) / 1e6;
+            cout << "   (" << std::fixed << std::setprecision(2) << mps
+                 << "M msg/s)";
+            cout.unsetf(std::ios::fixed);
+        }
+        cout << '\n';
+
+        if(!ok){
+            cerr << "\nscan failed: " << err;
+            if(stats.termination != ItchReader::Termination::OpenFailed)
+                cerr << "  at byte offset in the error above";
+            cerr << '\n';
+            return stats.termination == ItchReader::Termination::OpenFailed ? 2 : 1;
+        }
+
+        const bool clean =
+            stats.bytesConsumed      == fileBytes &&
+            stats.tsRegressions      == 0 &&
+            stats.lengthMismatches   == 0 &&
+            stats.unknownTypes       == 0 &&
+            stats.systemEvents.size() == 6;
+
+        cout << (clean ? "\nMP1 clean: framing, lengths, monotonicity and "
+                         "system events all pass\n"
+                       : "\nMP1 incomplete: see the FAIL lines above\n");
+
+        return clean ? 0 : 1;
+    }
+    
 
     
 

@@ -4,19 +4,155 @@
 #include <iomanip>
 #include <unordered_set>
 #include <algorithm>
+#include <iostream>
+
+
+// ---------------------------------------------------------------- ITCH scan
+
+namespace {
+
+const char* itchTypeName(uint8_t t){
+    switch(t){
+        case 'S': return "System Event";
+        case 'R': return "Stock Directory";
+        case 'H': return "Stock Trading Action";
+        case 'h': return "Operational Halt";
+        case 'Y': return "Reg SHO Restriction";
+        case 'L': return "Market Participant Position";
+        case 'A': return "Add Order";
+        case 'F': return "Add Order with MPID";
+        case 'E': return "Order Executed";
+        case 'C': return "Order Executed with Price";
+        case 'X': return "Order Cancel (partial)";
+        case 'D': return "Order Delete (full)";
+        case 'U': return "Order Replace";
+        case 'P': return "Trade, non-displayable";
+        case 'Q': return "Cross Trade";
+        case 'B': return "Broken Trade";
+        case 'I': return "Net Order Imbalance";
+        case 'N': return "Retail Price Improvement";
+        case 'V': return "MWCB Decline Level";
+        case 'W': return "MWCB Status";
+        case 'K': return "IPO Quoting Period";
+        case 'J': return "LULD Auction Collar";
+        case 'O': return "Direct Listing Capital Raise";
+        default:  return "(unlisted)";
+    }
+}
+
+const char* systemEventName(char c){
+    switch(c){
+        case 'O': return "start of messages";
+        case 'S': return "start of system hours";
+        case 'Q': return "start of market hours";
+        case 'M': return "end of market hours";
+        case 'E': return "end of system hours";
+        case 'C': return "end of messages";
+        default:  return "(unknown code)";
+    }
+}
+
+const char* flag(bool ok){ return ok ? "OK" : "FAIL"; }
+
+} // namespace
+
+
+std::string hhmmss(uint64_t ns){
+    const unsigned long long s = ns / 1000000000ull;
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%02llu:%02llu:%02llu",
+                  s / 3600, (s / 60) % 60, s % 60);
+    return buf;
+}
+
+std::string secondsNs(uint64_t ns){
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%llu.%09llu",
+                  static_cast<unsigned long long>(ns / 1000000000ull),
+                  static_cast<unsigned long long>(ns % 1000000000ull));
+    return buf;
+}
+
+void print_scan_summary(ostream& os, const ScanStats& s, uint64_t fileBytes){
+    const bool eofOk   = (s.termination == ItchReader::Termination::CleanEOF);
+    const bool bytesOk = (fileBytes != 0 && s.bytesConsumed == fileBytes);
+
+    os << "\n=== ITCH scan summary ===\n";
+    os << "  messages           " << s.messages << '\n';
+
+    os << "  bytes consumed     " << s.bytesConsumed;
+    if(fileBytes) cout << " of " << fileBytes;
+    os << "   [" << flag(bytesOk) << "]\n";
+
+    os << "  termination        " << ItchReader::termination_io(s.termination)
+         << "   [" << flag(eofOk) << "]\n";
+
+    if(s.trailingBytes)
+        os << "  trailing bytes     " << s.trailingBytes << '\n';
+
+    os << "  first timestamp    " << hhmmss(s.firstTsNs)
+         << "  (" << secondsNs(s.firstTsNs) << ")\n";
+    os << "  last timestamp     " << hhmmss(s.lastTsNs)
+         << "  (" << secondsNs(s.lastTsNs) << ")\n";
+
+    os << "  ts regressions     " << s.tsRegressions
+         << "   [" << flag(s.tsRegressions == 0) << "]\n";
+    os << "  length mismatches  " << s.lengthMismatches
+         << "   [" << flag(s.lengthMismatches == 0) << "]\n";
+    os << "  unknown types      " << s.unknownTypes
+         << "   [" << flag(s.unknownTypes == 0) << "]\n";
+    os << "  system events      " << s.systemEvents.size()
+         << "   [" << flag(s.systemEvents.size() == 6) << "]\n";
+}
+
+void print_type_histogram(ostream& os, const ScanStats& s){
+    os << "\n=== message types ===\n";
+    for(int t = 0; t < 256; ++t){
+        if(s.byType[t] == 0) continue;
+
+        const double pct = s.messages
+            ? 100.0 * static_cast<double>(s.byType[t])
+                    / static_cast<double>(s.messages)
+            : 0.0;
+
+        const char c = (t >= 32 && t < 127) ? static_cast<char>(t) : '.';
+
+        os << "  " << c << "  "
+             << std::left  << std::setw(30) << itchTypeName(static_cast<uint8_t>(t))
+             << std::right << std::setw(13) << s.byType[t]
+             << std::setw(9) << std::fixed << std::setprecision(2) << pct << "%\n";
+        os.unsetf(std::ios::fixed);
+    }
+}
+
+void print_system_events(ostream& os, const ScanStats& s){
+    os << "\n=== system events ===\n";
+
+    std::string codes;
+    for(const SystemEvent& e : s.systemEvents){
+        codes.push_back(e.code);
+        os << "  " << e.code << "  " << hhmmss(e.timestamp_ns)
+             << "  " << systemEventName(e.code) << '\n';
+    }
+    if(s.systemEvents.empty()) cout << "  (none)\n";
+
+    const bool ok = (codes == "OSQMEC");
+    os << "  sequence \"" << codes << "\" expected \"OSQMEC\"   ["
+         << flag(ok) << "]\n";
+}
 
 
 //void print_mismatch(ostream& os, NormalizedMessage& nm, DiffResult& d, TopOfBook& mine, TopOfBook& ref, int lvl); 
 
-std::string hhmmss(uint64_t ts_ns) {
-    uint64_t s = ts_ns / 1'000'000'000ULL;
-    char buf[16];
-    std::snprintf(buf, sizeof buf, "%02llu:%02llu:%02llu",
-                  static_cast<unsigned long long>(s / 3600),
-                  static_cast<unsigned long long>((s / 60) % 60),
-                  static_cast<unsigned long long>(s % 60));
-    return buf;
-}
+// std::string hhmmss(uint64_t ts_ns) {
+//     uint64_t s = ts_ns / 1'000'000'000ULL;
+//     char buf[16];
+//     std::snprintf(buf, sizeof buf, "%02llu:%02llu:%02llu",
+//                   static_cast<unsigned long long>(s / 3600),
+//                   static_cast<unsigned long long>((s / 60) % 60),
+//                   static_cast<unsigned long long>(s % 60));
+//     return buf;
+// }
 
 std::string dollars(int64_t ticks) {
     char buf[32];
