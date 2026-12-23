@@ -77,6 +77,91 @@ namespace{
         return clean;
     }
 
+    int runItchMode(const string& itchPath, const string& symbol, const string& splitPath, bool full){
+        if(symbol.empty()){
+            ScanStats stats;
+            const bool clean = scanAndReport(itchPath, "raw venue file", stats);
+            cout << (clean ? "\nMP1 clean: framing, lengths, monotonicity and "
+                            "system events all pass\n"
+                        : "\nMP1 incomplete: see the FAIL lines above\n");
+            if(stats.termination == ItchReader::Termination::OpenFailed) return 2;
+            return clean ? 0 : 1;
+        }
+
+        LocateMap    locates;
+        LocateScan   lscan;
+        string       err;
+
+        if(!buildLocateMap(itchPath, locates, err, &lscan, !full)){
+            cerr << "locate map failed: " << err << '\n';
+            return 2;
+        }
+
+        const std::optional<uint16_t> locate = findLocate(locates, symbol);
+        print_locate_summary(cout, locates, lscan, symbol, locate);
+
+        if(!locate){
+            cerr << "\nsymbol \"" << symbol << "\" has no directory entry; "
+                    "nothing to split\n";
+            return 1;
+        }
+
+        if(splitPath.empty()) return 0;
+
+        ItchSplitter sp;
+        if(!split_by_locate(itchPath, splitPath, *locate, sp, err)){
+            cerr << "split failed: " << err << '\n';
+            return 2;
+        }
+
+        cout << "\n=== split ===\n";
+        cout << "  locate             " << *locate << "  (" << symbol << ")\n";
+        cout << "  messages kept      " << sp.messages_kept << '\n';
+        cout << "      system (S,R)   " << sp.system_kept << '\n';
+        cout << "      this locate    " << sp.locate_kept << '\n';
+        cout << "  bytes written      " << sp.bytes_written << '\n';
+        cout << "  output             " << splitPath << '\n';
+
+        // The expected S+R count: six system events plus one R per directory entry.
+        const uint64_t expectedSystem = 6 + lscan.directoryEntries;
+        if(!full){
+            cout << "  (S+R check skipped: the directory pass stopped early, so "
+                    "its entry count is\n   only a lower bound unless --full-directory "
+                    "was used)\n";
+        } else {
+            cout << "  expected S+R       " << expectedSystem
+                << "   [" << (sp.system_kept == expectedSystem ? "OK" : "FAIL")
+                << "]\n";
+        }
+
+        ScanStats sstats;
+        const bool clean = scanAndReport(splitPath, "split file", sstats);
+
+        const bool msgMatch   = (sstats.messages      == sp.messages_kept);
+        const bool byteMatch  = (sstats.bytesConsumed == sp.bytes_written);
+
+        cout << "\n=== split cross-check ===\n";
+        cout << "  messages           " << sstats.messages << " vs "
+            << sp.messages_kept << "   [" << (msgMatch ? "OK" : "FAIL") << "]\n";
+        cout << "  bytes              " << sstats.bytesConsumed << " vs "
+            << sp.bytes_written << "   [" << (byteMatch ? "OK" : "FAIL") << "]\n";
+
+        const bool allOk = clean && msgMatch && byteMatch;
+        cout << (allOk ? "\nMP2 clean: directory parsed, locate resolved, split "
+                        "file re-reads to EOF\n"
+                    : "\nMP2 incomplete: see the FAIL lines above\n");
+
+        return allOk ? 0 : 1;
+
+
+
+
+
+
+
+
+    }
+
 }
 
 
@@ -124,58 +209,7 @@ int main(int argc, char* argv[]){
 
     //Itch
     if(!itchPath.empty()){
-
-        uint64_t fileBytes = 0;
-        {
-            std::error_code ec;
-            const auto sz = std::filesystem::file_size(itchPath, ec);
-            if(!ec) fileBytes = static_cast<uint64_t>(sz);
-        }
-
-        ScanStats stats;
-        string err;
-
-        using sclock = chrono::steady_clock;
-        const auto t0 = sclock::now();
-        const bool ok = itchScan(itchPath, stats, err);
-        const auto t1 = sclock::now();
-
-        print_scan_summary(cout, stats, fileBytes);
-        print_type_histogram(cout, stats);
-        print_system_events(cout, stats);
-
-        const auto ms =
-            chrono::duration_cast<chrono::milliseconds>(t1 - t0).count();
-        cout << "\nscan time " << ms << " ms";
-        if(ms > 0){
-            const double mps = static_cast<double>(stats.messages)
-                             / (static_cast<double>(ms) / 1000.0) / 1e6;
-            cout << "   (" << std::fixed << std::setprecision(2) << mps
-                 << "M msg/s)";
-            cout.unsetf(std::ios::fixed);
-        }
-        cout << '\n';
-
-        if(!ok){
-            cerr << "\nscan failed: " << err;
-            if(stats.termination != ItchReader::Termination::OpenFailed)
-                cerr << "  at byte offset in the error above";
-            cerr << '\n';
-            return stats.termination == ItchReader::Termination::OpenFailed ? 2 : 1;
-        }
-
-        const bool clean =
-            stats.bytesConsumed      == fileBytes &&
-            stats.tsRegressions      == 0 &&
-            stats.lengthMismatches   == 0 &&
-            stats.unknownTypes       == 0 &&
-            stats.systemEvents.size() == 6;
-
-        cout << (clean ? "\nMP1 clean: framing, lengths, monotonicity and "
-                         "system events all pass\n"
-                       : "\nMP1 incomplete: see the FAIL lines above\n");
-
-        return clean ? 0 : 1;
+        return runItchMode(itchPath, symbol, splitPath, fullDirectory);
     }
     
 

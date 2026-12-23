@@ -27,7 +27,7 @@ struct LocateScan{
 string trimSymbol(const uint8_t* p);   
 
 
-bool buildLocateMap(const string& path, LocateMap& out, string& error, LocateScan& scan, bool stop = true);
+bool buildLocateMap(const string& path, LocateMap& out, string& error, LocateScan* scan = nullptr, bool stop = true);
 
 optional<uint16_t> findLocate(const LocateMap& m, string_view symbol);
 
