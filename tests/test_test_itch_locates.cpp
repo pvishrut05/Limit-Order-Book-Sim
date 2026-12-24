@@ -100,3 +100,22 @@ TEST_CASE("the early break stops at the first order-book message") {
     }
 }
 
+TEST_CASE("the break fires on order-book types other than A") {
+    // P is non-displayable and does not touch the book, but it still cannot
+    // appear before the directory is complete.
+    fix::TempItch f(fix::stream({
+        fix::stock_directory(1532, kPre, "INTC"),
+        fix::hidden_trade(1532, kT, 999, 'B', 500, "INTC", 265150, 7001),
+        fix::stock_directory(77, kT + 1, "LATE")
+    }));
+
+    LocateMap m; LocateScan scan; std::string err;
+    REQUIRE(buildLocateMap(f.path(), m, err, &scan, true));
+
+    CHECK(scan.stoppedEarly == true);
+    CHECK(m.size() == 1);
+}
+
+
+
+
