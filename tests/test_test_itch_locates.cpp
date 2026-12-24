@@ -23,3 +23,28 @@ TEST_CASE("trimSymbol strips trailing padding only") {
     CHECK(trimSymbol(bytesOf("BRK A   ")) == "BRK A");      // inner space kept
 }
 
+TEST_CASE("the directory is parsed into locate to symbol") {
+    fix::TempItch f(fix::stream({
+        fix::system_event(kPre, 'O'),
+        fix::stock_directory(1,    kPre + 1, "A"),
+        fix::stock_directory(2,    kPre + 2, "AAPL"),
+        fix::stock_directory(1532, kPre + 3, "INTC"),
+        fix::add(1532, kT, 1001, 'B', 100, "INTC", 265000)
+    }));
+
+    LocateMap  m;
+    LocateScan scan;
+    std::string err;
+
+    REQUIRE(buildLocateMap(f.path(), m, err, &scan));
+    CHECK(err.empty());
+
+    CHECK(m.size() == 3);
+    CHECK(scan.directoryEntries == 3);
+    CHECK(m.at(1)    == "A");
+    CHECK(m.at(2)    == "AAPL");
+    CHECK(m.at(1532) == "INTC");
+    CHECK(scan.duplicateLocates == 0);
+}
+
+
