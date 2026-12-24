@@ -47,4 +47,25 @@ TEST_CASE("the directory is parsed into locate to symbol") {
     CHECK(scan.duplicateLocates == 0);
 }
 
+TEST_CASE("findLocate resolves a symbol, and reports absence as nullopt") {
+    fix::TempItch f(fix::stream({
+        fix::stock_directory(1532, kPre, "INTC"),
+        fix::stock_directory(99,   kPre + 1, "AAPL"),
+        fix::add(1532, kT, 1001, 'B', 100, "INTC", 265000)
+    }));
+
+    LocateMap m;
+    std::string err;
+    REQUIRE(buildLocateMap(f.path(), m, err));
+
+    const auto hit = findLocate(m, "INTC");
+    REQUIRE(hit.has_value());
+    CHECK(*hit == 1532);
+
+    CHECK(findLocate(m, "AAPL").has_value());
+
+    // Not an error: the symbol simply does not trade on this venue.
+    CHECK_FALSE(findLocate(m, "TSLA").has_value());
+    CHECK_FALSE(findLocate(m, "intc").has_value());         // case sensitive
+}
 
