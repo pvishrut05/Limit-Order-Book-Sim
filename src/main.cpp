@@ -123,7 +123,7 @@ namespace{
         cout << "  output             " << splitPath << '\n';
 
         // The expected S+R count: six system events plus one R per directory entry.
-        const uint64_t expectedSystem = 6 + lscan.directoryEntries;
+        const uint64_t expectedSystem = 6 + lscan.directoryEntries + lscan.duplicateLocates;
         if(!full){
             cout << "  (S+R check skipped: the directory pass stopped early, so "
                     "its entry count is\n   only a lower bound unless --full-directory "
