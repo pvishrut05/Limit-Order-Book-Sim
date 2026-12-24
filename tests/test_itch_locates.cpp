@@ -135,4 +135,82 @@ TEST_CASE("administrative messages do not stop the directory pass") {
     CHECK(scan.stoppedEarly == true);
 }
 
+TEST_CASE("a locate announced twice keeps the later symbol") {
+    fix::TempItch f(fix::stream({
+        fix::stock_directory(1532, kPre,     "OLD"),
+        fix::stock_directory(1532, kPre + 1, "NEW"),
+        fix::add(1532, kT, 1001, 'B', 100, "NEW", 265000)
+    }));
+
+    LocateMap m; LocateScan scan; std::string err;
+    REQUIRE(buildLocateMap(f.path(), m, err, &scan));
+
+    CHECK(m.size() == 1);
+    CHECK(m.at(1532) == "NEW");
+    CHECK(scan.duplicateLocates == 1);
+}
+
+TEST_CASE("a file with no directory messages is reported, not silently empty") {
+    fix::TempItch f(fix::stream({
+        fix::system_event(kPre, 'O'),
+        fix::add(1, kT, 1001, 'B', 100, "INTC", 265000)
+    }));
+
+    LocateMap m; std::string err;
+
+    CHECK_FALSE(buildLocateMap(f.path(), m, err));
+    CHECK_FALSE(err.empty());
+    CHECK(m.empty());
+}
+
+TEST_CASE("an empty file is reported as having no directory") {
+    fix::TempItch f(vec{});
+
+    LocateMap m; std::string err;
+    CHECK_FALSE(buildLocateMap(f.path(), m, err));
+    CHECK_FALSE(err.empty());
+}
+
+TEST_CASE("a missing file is reported") {
+    LocateMap m; std::string err;
+
+    CHECK_FALSE(buildLocateMap("/nonexistent/path/no_such.itch", m, err));
+    CHECK_FALSE(err.empty());
+    CHECK(m.empty());
+}
+
+TEST_CASE("a truncated file fails on the reader's termination, not silently") {
+    // Break-off so the walk must reach EOF and will meet the truncation.
+    const vec bytes = fix::stream({
+        fix::stock_directory(1532, kPre,     "INTC"),
+        fix::stock_directory(99,   kPre + 1, "AAPL")
+    });
+    fix::TempItch f(fix::truncated(bytes, 10));
+
+    LocateMap m; LocateScan scan; std::string err;
+
+    CHECK_FALSE(buildLocateMap(f.path(), m, err, &scan, false));
+    CHECK_FALSE(err.empty());
+    CHECK(m.size() == 1);                   // the first entry still parsed
+}
+
+TEST_CASE("the map is additive, so a second call accumulates") {
+    // Confirms buildLocateMap does not clear what the caller passed in.
+    fix::TempItch f1(fix::stream({
+        fix::stock_directory(1, kPre, "AAA"),
+        fix::add(1, kT, 1, 'B', 1, "AAA", 1)
+    }));
+    fix::TempItch f2(fix::stream({
+        fix::stock_directory(2, kPre, "BBB"),
+        fix::add(2, kT, 2, 'B', 1, "BBB", 1)
+    }));
+
+    LocateMap m; std::string err;
+    REQUIRE(buildLocateMap(f1.path(), m, err));
+    REQUIRE(buildLocateMap(f2.path(), m, err));
+
+    CHECK(m.size() == 2);
+    CHECK(m.at(1) == "AAA");
+    CHECK(m.at(2) == "BBB");
+}
 
