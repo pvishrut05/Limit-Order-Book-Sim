@@ -27,7 +27,7 @@ namespace{
 
     uint64_t fileBytesOf(const string& path){
         error_code ec;
-        const auto sz = filesystem::file_size(path);
+        const auto sz = filesystem::file_size(path, ec);
         return ec ? 0 : static_cast<uint64_t>(sz);
     }
 
