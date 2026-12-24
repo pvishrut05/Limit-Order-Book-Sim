@@ -17,11 +17,10 @@ bool isOrderBookType(uint8_t t){
 }
 
 string trimSymbol(const uint8_t* p){
-   
 
-    string ticker(reinterpret_cast<const char*>(p), 8);
-
-    return ticker.substr(0, ticker.find(' '));
+    int n = 8;
+    while(n > 0 && p[n-1] == ' ') --n;
+    return string(reinterpret_cast<const char*>(p), n); 
 
 }
 
