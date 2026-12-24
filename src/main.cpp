@@ -193,8 +193,8 @@ int main(int argc, char* argv[]){
         if(a == "--levels" && argc > i + 1) level = stoi(argv[++i]);
         else if(a == "--itch" && argc > i + 1) itchPath = argv[++i];
         else if(a == "--symbol" && argc > i + 1) symbol = argv[++i];
-        else if(a == " --split" && argc > i + 1) splitPath = argv[++i];
-        else if(a == "--full-directory" && argc > i + 1) fullDirectory = true;
+        else if(a == "--split" && argc > i + 1) splitPath = argv[++i];
+        else if(a == "--full-directory") fullDirectory = true;
         else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
         else if(a == "--limit" && argc > i + 1) limit = stoi(argv[++i]);
         else if(a == "--messages" && argc > i + 1) message = argv[++i];
