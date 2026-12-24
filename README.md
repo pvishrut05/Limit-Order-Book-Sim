@@ -170,6 +170,52 @@ MP4 diffs against an independent reconstructor rather than against LOBSTER. Two 
 
 The reference is patched for output format only and frozen before the first diff. Any later change to its reconstruction logic must be justified from the specification, decided before seeing which way it moves the comparison. A reference edited to agree with the engine is a mirror, and a clean diff against a mirror proves nothing.
 
+### Symbol isolation (MP2)
+
+Every message carries a 2-byte locate code and nothing else identifies the instrument. `A`, `F`, `P` and `Q` also carry a redundant 8-byte symbol, but `X`, `D`, `E`, `C` and `U` carry neither — on a busy name those are the overwhelming majority. So filtering by symbol string is impossible, and the Stock Directory (`R`) block has to be read first to learn which locate to keep. That ordering is what makes this two passes rather than one.
+
+`buildLocateMap` runs on `ItchReader` like everything else and stops at the first order-book message, since the directory block sits entirely at the front of the file. The break is verified once by running with `--full-directory` and confirming the entry count is unchanged; after that it is assumed.
+
+`split_by_locate` writes the matching messages back out in the same BinaryFILE format, keeping every `S` and `R` regardless of locate so the result is self-describing: the split file carries its own directory and its own replay phases, and the parser needs no second code path to read it.
+
+The strongest check available costs nothing: scan the output with the same `itchScan` used on the raw file. Any error in the writer surfaces as a non-`CleanEOF` termination, and the per-symbol histogram falls out of the same run.
+
+### Results, INTC on PSX 2019-03-27
+
+Raw venue file: 1,846,164,990 bytes consumed to exactly end of file, `CleanEOF`, zero length mismatches, zero timestamp regressions, six system events in the order `O S Q M E C`.
+
+Directory: 8,712 entries, no locate announced twice. INTC resolves to locate **4135**.
+
+Split file: 6,076,739 bytes, 200,889 messages, re-read to `CleanEOF` with message and byte counts matching the splitter's own. 304x smaller than the venue file, which is what makes every later milestone cheap to iterate on.
+
+| Type | Meaning | Count | Share |
+|---|---|---|---|
+| `A` | Add Order | 88,912 | 44.26% |
+| `D` | Order Delete | 87,880 | 43.75% |
+| `R` | Stock Directory | 8,712 | 4.34% |
+| `U` | Order Replace | 8,073 | 4.02% |
+| `X` | Order Cancel | 5,673 | 2.82% |
+| `E` | Order Executed | 1,546 | 0.77% |
+| `P` | Trade, non-displayable | 61 | 0.03% |
+| `C` | Executed with Price | 13 | 0.01% |
+| `F` | Add with MPID | 9 | 0.00% |
+| `S` | System Event | 6 | 0.00% |
+| `L` | Market Participant Position | 2 | 0.00% |
+| `H` | Stock Trading Action | 1 | 0.00% |
+| `Y` | Reg SHO Restriction | 1 | 0.00% |
+
+First timestamp 03:06:16.494868626, last 17:05:00.000007495 — the feed runs for hours either side of the 09:30 to 16:00 session.
+
+Four things in that distribution matter for what comes next.
+
+**Replace is 4% of the feed.** 8,073 `U` messages. The LOBSTER path never emitted one, because LOBSTER decomposes exchange-level replaces before export. This is the first data the engine has seen that exercises `OrderBook::Replace` at all, and the reason it had to be native rather than decomposed in the parser.
+
+**Cancels and deletes outnumber executions 60 to 1.** `(D + X) / (E + C)` = 93,553 / 1,559. The same ratio on LOBSTER's Nasdaq-sourced INTC day in 2012 was 9.9 to 1. PSX is a far thinner venue and the resting population turns over almost entirely without trading.
+
+**Adds and deletes are nearly equal** — 88,921 against 87,880 — which says the same thing from the other direction.
+
+**There are exactly 13 `C` messages.** Executed-with-price is the case where the shares leave at the order's display price while the message carries the tape price, and it is the likeliest place for two independent reconstructors to disagree. Thirteen is few enough to decode and adjudicate every one by hand during MP4.
+
 ## Building
 
 Requires CMake 3.20+ and a C++20 compiler. On macOS, `xcode-select --install` provides clang, lldb, and make.
@@ -225,7 +271,10 @@ The sanitizer flags are applied to both the compiler and the linker in the debug
 | `--levels` | N | 5 | Number of levels per side to compare against the reference. Levels beyond the top 5 are known to diverge (see the validation problem). |
 | `--limit` | N | none | Stop after N messages. Used with `--seed` to isolate a window for debugging. |
 | `--no-diff` | none | off | Skip the reference comparison. For timing runs only. Output states that no comparison was performed. |
-| `--itch` | path | none | Scan a raw ITCH 5.0 BinaryFILE and print the MP1 report. Mutually exclusive with the LOBSTER flags; the program scans and exits. |
+| `--itch` | path | none | Scan a raw ITCH 5.0 BinaryFILE. Mutually exclusive with the LOBSTER flags; the program scans and exits. |
+| `--symbol` | TICKER | none | With `--itch`, read the Stock Directory and resolve this symbol's locate. |
+| `--split` | path | none | With `--symbol`, write the filtered single-symbol file, then scan it and cross-check against the splitter's own counts. |
+| `--full-directory` | none | off | Walk the whole file for the directory pass instead of breaking at the first order-book message. Used once to verify the break loses nothing. |
 
 Exit codes: 0 for a clean match over the compared range, 1 for a mismatch, 2 for a usage or file error.
 
@@ -344,8 +393,8 @@ Replay time excludes the reference diff (`--no-diff`). Debug-build timings are n
 
 ## Roadmap
 
-1. **ITCH 5.0 framing (MP1).** Done. See the ITCH front-end section. Walks a raw BinaryFILE to exactly end of file, decoding the shared header only.
-2. **Locate map and symbol filter (MP2).** Parse the `R` block into locate to symbol, break at the first `A` since the directory is entirely at the front of the file, and emit a per-symbol split file in the same format.
+1. **ITCH 5.0 framing (MP1).** Done. Walks the 1.8 GB venue file to exactly end of file, decoding the shared header only.
+2. **Locate map and symbol filter (MP2).** Done. Directory parsed to 8,712 entries, INTC resolved to locate 4135, 6 MB split file re-reading to `CleanEOF`.
 3. **Full decode (MP3).** `A F E C X D U P Q H` into `NormalizedMessage`. One test per type decoding a hand-built byte array with known values, including a timestamp with a byte above `0x7F` and a replace whose new price differs from the old. Unknown order references become a hard failure on this front-end: the full feed from the start of the day contains every Add, so an unresolved reference has no honest fallback.
 4. **Full-day validation from ITCH (MP4).** Reconstruct from an empty book at the `O` message with no seed, and diff event by event against a patched `martinobdl/ITCH` on the same input.
 5. **Performance rewrite.** Arena-allocated order pool with `uint32_t` indices, intrusive FIFO per level, tick-indexed price array, `mmap` input. Measured against the `std::map` baseline above.
