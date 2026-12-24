@@ -116,6 +116,23 @@ TEST_CASE("the break fires on order-book types other than A") {
     CHECK(m.size() == 1);
 }
 
+TEST_CASE("administrative messages do not stop the directory pass") {
+    // S, H and Y are not order-book messages; the walk must continue past them.
+    fix::TempItch f(fix::stream({
+        fix::system_event(kPre, 'O'),
+        fix::stock_directory(1532, kPre + 1, "INTC"),
+        fix::system_event(kPre + 2, 'S'),
+        fix::trading_action(1532, kPre + 3, "INTC", 'T'),
+        fix::opaque('Y', 1532, kPre + 4),
+        fix::stock_directory(99, kPre + 5, "AAPL"),
+        fix::add(1532, kT, 1001, 'B', 100, "INTC", 265000)
+    }));
 
+    LocateMap m; LocateScan scan; std::string err;
+    REQUIRE(buildLocateMap(f.path(), m, err, &scan, true));
+
+    CHECK(m.size() == 2);                   // both directory entries found
+    CHECK(scan.stoppedEarly == true);
+}
 
 
