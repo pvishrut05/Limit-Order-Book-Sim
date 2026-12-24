@@ -64,8 +64,39 @@ TEST_CASE("findLocate resolves a symbol, and reports absence as nullopt") {
 
     CHECK(findLocate(m, "AAPL").has_value());
 
-    // Not an error: the symbol simply does not trade on this venue.
     CHECK_FALSE(findLocate(m, "TSLA").has_value());
     CHECK_FALSE(findLocate(m, "intc").has_value());         // case sensitive
+}
+
+
+TEST_CASE("the early break stops at the first order-book message") {
+    // An R placed after the first A should be invisible with the break on.
+    const vec bytes = fix::stream({
+        fix::stock_directory(1,    kPre,     "A"),
+        fix::stock_directory(1532, kPre + 1, "INTC"),
+        fix::add(1532, kT, 1001, 'B', 100, "INTC", 265000),
+        fix::stock_directory(77,   kT + 1,   "LATE")
+    });
+    fix::TempItch f(bytes);
+
+    SUBCASE("break on: the late entry is missed, and that is the point") {
+        LocateMap m; LocateScan scan; std::string err;
+        REQUIRE(buildLocateMap(f.path(), m, err, &scan, true));
+
+        CHECK(scan.stoppedEarly == true);
+        CHECK(m.size() == 2);
+        CHECK_FALSE(findLocate(m, "LATE").has_value());
+        CHECK(scan.bytesRead < f.size());          // it really did stop short
+    }
+
+    SUBCASE("break off: everything is found and the walk reaches EOF") {
+        LocateMap m; LocateScan scan; std::string err;
+        REQUIRE(buildLocateMap(f.path(), m, err, &scan, false));
+
+        CHECK(scan.stoppedEarly == false);
+        CHECK(m.size() == 3);
+        CHECK(findLocate(m, "LATE").has_value());
+        CHECK(scan.bytesRead == f.size());
+    }
 }
 
