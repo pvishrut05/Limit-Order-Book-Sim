@@ -11,7 +11,7 @@ struct NormalizedMessage {
     uint8_t type;
     uint64_t order_id;
     uint64_t new_order_id;
-    uint32_t size;
+    uint64_t size;
     int64_t price;
     int64_t exec_price;
     int8_t side;

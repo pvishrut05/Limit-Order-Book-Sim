@@ -10,11 +10,11 @@
 class OrderBook {
     public:
     
-        void New(uint64_t order_id, uint32_t size, int64_t price, int8_t side);
-        void Cancel(uint64_t order_id, uint32_t size, int64_t price, int8_t side);
-        void Delete(uint64_t order_id, uint32_t size, int64_t price, int8_t side);
-        void Execute(uint64_t order_id, uint32_t size, int64_t price, int8_t side);
-        void Replace(uint64_t old_id, uint64_t new_id, uint32_t size, int64_t price);
+        void New(uint64_t order_id, uint64_t size, int64_t price, int8_t side);
+        void Cancel(uint64_t order_id, uint64_t size, int64_t price, int8_t side);
+        void Delete(uint64_t order_id, uint64_t size, int64_t price, int8_t side);
+        void Execute(uint64_t order_id, uint64_t size, int64_t price, int8_t side);
+        void Replace(uint64_t old_id, uint64_t new_id, uint64_t size, int64_t price);
         void seed(const TopOfBook& snap);
 
        
