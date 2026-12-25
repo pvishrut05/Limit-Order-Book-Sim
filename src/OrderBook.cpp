@@ -46,7 +46,7 @@ void OrderBook::remove_from_level(int64_t price, uint64_t amount, int8_t side){
 
 
 
-void OrderBook::New(uint64_t order_id, uint32_t size, int64_t price, int8_t side){
+void OrderBook::New(uint64_t order_id, uint64_t size, int64_t price, int8_t side){
     assert((side == 1 || side == -1) && "bad side");
     assert(orders_.find(order_id) == orders_.end() && "duplicate order id");
 
@@ -63,7 +63,7 @@ void OrderBook::New(uint64_t order_id, uint32_t size, int64_t price, int8_t side
 }
 
 
-void OrderBook::Replace(uint64_t old_id, uint64_t new_id, uint32_t size, int64_t price){
+void OrderBook::Replace(uint64_t old_id, uint64_t new_id, uint64_t size, int64_t price){
 
     auto it = orders_.find(old_id);
     if (it == orders_.end())      fatal("replace of unknown order", old_id);
@@ -82,7 +82,7 @@ void OrderBook::Replace(uint64_t old_id, uint64_t new_id, uint32_t size, int64_t
 
 
 
-void OrderBook::Cancel(uint64_t order_id, uint32_t size, int64_t price, int8_t side){
+void OrderBook::Cancel(uint64_t order_id, uint64_t size, int64_t price, int8_t side){
     
     auto it = orders_.find(order_id);
 
@@ -106,7 +106,7 @@ void OrderBook::Cancel(uint64_t order_id, uint32_t size, int64_t price, int8_t s
 
 }
 
-void OrderBook::Delete(uint64_t order_id, uint32_t size, int64_t price, int8_t side){
+void OrderBook::Delete(uint64_t order_id, uint64_t size, int64_t price, int8_t side){
     
 
     
@@ -126,7 +126,7 @@ void OrderBook::Delete(uint64_t order_id, uint32_t size, int64_t price, int8_t s
 
 }
 
-void OrderBook::Execute(uint64_t order_id, uint32_t size, int64_t price, int8_t side){
+void OrderBook::Execute(uint64_t order_id, uint64_t size, int64_t price, int8_t side){
     
     auto it = orders_.find(order_id);
 
