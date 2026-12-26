@@ -3,6 +3,7 @@
 
 
 #include "TopOfBook.h"
+#include "NormalizedMessage.h"
 #include <cstdint>
 #include<map>
 #include<unordered_map>
@@ -37,8 +38,7 @@ class OrderBook {
        
 };
 
-inline constexpr int64_t PRICE_ABSENT = INT64_MIN;
-inline constexpr int8_t SIDE_ABSENT = 0;
+
 
 
 

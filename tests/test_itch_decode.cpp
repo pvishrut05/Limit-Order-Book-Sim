@@ -1,0 +1,57 @@
+#include "doctest.h"
+#include "ItchFixture.h"
+#include "../include/ITCH/ItchDecode.h"
+#include "../include/ITCH/ItchReader.h"
+
+
+using fix::vec;
+using Term = ItchReader::Termination;
+namespace {
+
+constexpr uint16_t kLoc = 1532;
+constexpr uint64_t kOpen = 4ull  * 3600 * 1000000000ull;   // 04:00:00
+constexpr uint64_t kT1   = 34200005742728ull;              // 09:30:00.005742728
+constexpr uint64_t kT2   = 34200008000000ull;
+
+// Three real messages plus one type the reader skips by length.
+vec sampleStream(){
+    return fix::stream({
+        fix::system_event(kOpen, 'O'),
+        fix::stock_directory(kLoc, kOpen + 1, "INTC"),
+        fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500),
+        fix::executed(kLoc, kT2, 15835012, 34, 7781),
+        fix::opaque('I', kLoc, kT2 + 1)
+    });
+}
+
+size_t drain(ItchReader& r){
+    ItchMessage m;
+    size_t n = 0;
+    while (r.next(m)) ++n;
+    return n;
+}
+
+} // namespace
+
+
+TEST_CASE("a well formed stream walks to exactly EOF") {
+    const vec bytes = sampleStream();
+    fix::TempItch f(bytes);
+
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
+
+    ItchMessage m;
+    NormalizedMessage nm{};
+    r.next(m);
+
+    CHECK_FALSE(decodeItch(m, nm));
+
+    CHECK(nm.exec_price == 0);
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.price == 0);
+    CHECK(nm.side == 0);
+    CHECK(nm.size == 0);
+    CHECK(nm.timestamp_ns == m.timestamp);
+    CHECK(nm.type == 0);
+}
