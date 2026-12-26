@@ -18,8 +18,7 @@ struct NormalizedMessage {
 
 };
 
-inline constexpr int64_t PRICE_ABSENT = INT64_MIN;
-inline constexpr int8_t SIDE_ABSENT = 0;
+
 
 
 

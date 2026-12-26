@@ -237,6 +237,8 @@ int main(int argc, char* argv[]){
     vector<NormalizedMessage> msg;
     vector<TopOfBook> b;
 
+    
+
     auto t_load_start = clock::now();
     if(LobsterMessageReader(msg, message) != 0){
         cerr << "LOBSTER Message Filename was not found / File couldn't be opened" << endl;
@@ -257,6 +259,7 @@ int main(int argc, char* argv[]){
     }
 
     OrderBook ob;
+    ob.set_tolerate_unknown(true);
     int errorRecord = 0;
     auto t_run_start = clock::now();
 

@@ -21,7 +21,7 @@ class OrderBook {
         size_t unknown_id_hits() const {return unknown_id_hits_;}
         void set_tolerate_unknown(bool t) { tolerate_unknown = t;}
 
-
+    
         TopOfBook top(int lvl) const;
     private:
         
@@ -34,7 +34,11 @@ class OrderBook {
     
         size_t unknown_id_hits_ = 0;
         bool tolerate_unknown = false;
+       
 };
+
+inline constexpr int64_t PRICE_ABSENT = INT64_MIN;
+inline constexpr int8_t SIDE_ABSENT = 0;
 
 
 

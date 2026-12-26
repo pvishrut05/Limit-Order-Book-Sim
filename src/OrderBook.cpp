@@ -88,6 +88,10 @@ void OrderBook::Cancel(uint64_t order_id, uint64_t size, int64_t price, int8_t s
 
     if(it == orders_.end()){
 
+        if(!tolerate_unknown){
+            fatal("cancel refernces an unkown order", order_id);
+        }
+
         remove_from_level(price, size, side);
         unknown_id_hits_++;
         return;
@@ -95,8 +99,8 @@ void OrderBook::Cancel(uint64_t order_id, uint64_t size, int64_t price, int8_t s
     }
 
     RestingOrder& v = it->second;
-    assert(v.price_e4 == price && "message price disagrees with recorded price");
-    assert(v.side == side && "message side disagrees with recorded side");
+    assert((price == PRICE_ABSENT || v.price_e4 == price) && "message price disagrees with recorded price");
+    assert((side  == SIDE_ABSENT  || v.side     == side)  && "message side disagrees with recorded side");
     assert(v.size >= size && "cancelling more than the order holds");
 
     remove_from_level(v.price_e4, size, v.side);
@@ -113,14 +117,19 @@ void OrderBook::Delete(uint64_t order_id, uint64_t size, int64_t price, int8_t s
     auto it = orders_.find(order_id);
 
     if(it == orders_.end()){
+
+
+        if(!tolerate_unknown){
+            fatal("delete refernces an unkown order", order_id);
+        }
         remove_from_level(price, size, side);
         unknown_id_hits_++;
         return;
     }
     RestingOrder& v = it->second;
-    assert(v.price_e4 == price && "message price disagrees with recorded price");
-    assert(v.side == side && "message side disagrees with recorded side");
-
+    assert((price == PRICE_ABSENT || v.price_e4 == price) && "message price disagrees with recorded price");
+    assert((side  == SIDE_ABSENT  || v.side     == side)  && "message side disagrees with recorded side");
+   
     remove_from_level(v.price_e4, v.size, v.side);
     orders_.erase(it);
 
@@ -131,14 +140,18 @@ void OrderBook::Execute(uint64_t order_id, uint64_t size, int64_t price, int8_t 
     auto it = orders_.find(order_id);
 
     if(it == orders_.end()){
+
+        if(!tolerate_unknown){
+            fatal("execute refernces an unkown order", order_id);
+        }
         remove_from_level(price, size, side);
         unknown_id_hits_++;
         return;
     }
 
     RestingOrder& v = it->second;
-    assert(v.price_e4 == price && "message price disagrees with recorded price");
-    assert(v.side == side && "message side disagrees with recorded side");
+    assert((price == PRICE_ABSENT || v.price_e4 == price) && "message price disagrees with recorded price");
+    assert((side  == SIDE_ABSENT  || v.side     == side)  && "message side disagrees with recorded side");
     assert(v.size >= size && "executing more than the order holds");
 
     remove_from_level(v.price_e4, size, v.side);
