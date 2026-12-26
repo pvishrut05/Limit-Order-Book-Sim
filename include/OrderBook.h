@@ -19,7 +19,7 @@ class OrderBook {
 
        
         size_t unknown_id_hits() const {return unknown_id_hits_;}
-
+        void set_tolerate_unknown(bool t) { tolerate_unknown = t;}
 
 
         TopOfBook top(int lvl) const;
@@ -33,6 +33,7 @@ class OrderBook {
         std::unordered_map<uint64_t, RestingOrder>          orders_;
     
         size_t unknown_id_hits_ = 0;
+        bool tolerate_unknown = false;
 };
 
 
