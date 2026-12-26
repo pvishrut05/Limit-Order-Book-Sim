@@ -90,6 +90,7 @@ inline vec stock_directory(uint16_t locate, uint64_t ts_ns, string_view sym){
     return finish(std::move(v));
 }
 
+
 inline vec trading_action(uint16_t locate, uint64_t ts_ns, string_view sym, char state, string_view reason = ""){
     vec v = header('H', locate, ts_ns);
     put_sym(v, sym);

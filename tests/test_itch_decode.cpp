@@ -24,6 +24,16 @@ vec sampleStream(){
     });
 }
 
+vec sampleStream2(){
+    return fix::stream({
+        fix::system_event(kOpen, 'O'),
+        fix::stock_directory(kLoc, kOpen + 1, "INTC"),
+        fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500),
+        fix::broken_trade(kLoc, kT1 + 2, 15835012),
+        fix::opaque('I', kLoc, kT2 + 1)
+    });
+}
+
 size_t drain(ItchReader& r){
     ItchMessage m;
     size_t n = 0;
@@ -65,6 +75,32 @@ TEST_CASE("R") {
 
     ItchMessage m;
     NormalizedMessage nm{};
+    r.next(m);
+    r.next(m);
+
+    CHECK_FALSE(decodeItch(m, nm));
+
+    CHECK(nm.exec_price == 0);
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.price == 0);
+    CHECK(nm.side == 0);
+    CHECK(nm.size == 0);
+    CHECK(nm.timestamp_ns == m.timestamp);
+    CHECK(nm.type == 0);
+}
+
+
+TEST_CASE("B") {
+    const vec bytes = sampleStream2();
+    fix::TempItch f(bytes);
+
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
+
+    ItchMessage m;
+    NormalizedMessage nm{};
+    r.next(m);
+    r.next(m);
     r.next(m);
     r.next(m);
 
