@@ -4,6 +4,7 @@
 
 static OrderBook seeded_two_orders() {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 2650, 1);   // bid
     b.New(1002, 300, 2650, 1);   // same level
     b.New(2001, 400, 2651, -1);  // ask
@@ -21,6 +22,7 @@ TEST_CASE("execute against a known id") {
 
 TEST_CASE("delete empties a level when it was the only order") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 2650, 1);
     b.New(1002, 300, 2649, 1);
 
@@ -44,6 +46,7 @@ TEST_CASE("delete leaves the level when other orders remain") {
 
 TEST_CASE("reduce subtracts the amount, not the remainder") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 2650, 1);
     b.Cancel(1001, 200, 2650, 1);    // remove 200, leaving 300
 
@@ -53,6 +56,7 @@ TEST_CASE("reduce subtracts the amount, not the remainder") {
 
 TEST_CASE("reduce to zero erases the level") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 2650, 1);
     b.New(1002, 300, 2649, 1);
     b.Cancel(1001, 500, 2650, 1);
@@ -66,6 +70,7 @@ TEST_CASE("reduce to zero erases the level") {
 
 TEST_CASE("execute consuming the whole order erases the level") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(2001, 400, 2651, -1);
     b.Execute(2001, 400, 2651, -1);
 
@@ -75,6 +80,7 @@ TEST_CASE("execute consuming the whole order erases the level") {
 
 TEST_CASE("unknown id falls back to the message and counts") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
 
     TopOfBook snap{};
     snap.bid[0] = {2650, 1000};
@@ -102,6 +108,7 @@ TEST_CASE("unknown id falls back to the message and counts") {
 
 TEST_CASE("unknown-id delete that empties seeded depth") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     TopOfBook snap{};
     snap.bid[0] = {2650, 500};
     snap.bid[1] = {2649, 300};
@@ -120,6 +127,7 @@ TEST_CASE("unknown-id delete that empties seeded depth") {
 
 TEST_CASE("replace moves the order to a new level") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 265000, 1);   // bid, best
     b.New(1002, 300, 264900, 1);   // bid, behind it
 
@@ -135,6 +143,7 @@ TEST_CASE("replace moves the order to a new level") {
 
 TEST_CASE("the old reference is dead after a replace") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 265000, 1);
     b.Replace(1001, 1003, 700, 264700);
 
@@ -150,6 +159,7 @@ TEST_CASE("the old reference is dead after a replace") {
 
 TEST_CASE("the new reference is live after a replace") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 265000, 1);
     b.Replace(1001, 1003, 700, 264700);
 
@@ -165,6 +175,7 @@ TEST_CASE("the new reference is live after a replace") {
 
 TEST_CASE("replace at the same price still re-queues") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 265000, 1);
     b.Replace(1001, 1003, 300, 265000);   // price unchanged, size reduced
 
@@ -181,6 +192,7 @@ TEST_CASE("replace at the same price still re-queues") {
 
 TEST_CASE("replace preserves the side the message does not carry") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(2001, 400, 265100, -1);   // ask
     b.New(1001, 500, 265000, 1);    // bid
 
@@ -195,6 +207,7 @@ TEST_CASE("replace preserves the side the message does not carry") {
 
 TEST_CASE("replace into a level that already has resting size") {
     OrderBook b;
+    b.set_tolerate_unknown(true);
     b.New(1001, 500, 265000, 1);
     b.New(1002, 300, 264900, 1);
 

@@ -34,7 +34,7 @@ size_t drain(ItchReader& r){
 } // namespace
 
 
-TEST_CASE("a well formed stream walks to exactly EOF") {
+TEST_CASE("S") {
     const vec bytes = sampleStream();
     fix::TempItch f(bytes);
 
@@ -43,6 +43,29 @@ TEST_CASE("a well formed stream walks to exactly EOF") {
 
     ItchMessage m;
     NormalizedMessage nm{};
+    r.next(m);
+
+    CHECK_FALSE(decodeItch(m, nm));
+
+    CHECK(nm.exec_price == 0);
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.price == 0);
+    CHECK(nm.side == 0);
+    CHECK(nm.size == 0);
+    CHECK(nm.timestamp_ns == m.timestamp);
+    CHECK(nm.type == 0);
+}
+
+TEST_CASE("R") {
+    const vec bytes = sampleStream();
+    fix::TempItch f(bytes);
+
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
+
+    ItchMessage m;
+    NormalizedMessage nm{};
+    r.next(m);
     r.next(m);
 
     CHECK_FALSE(decodeItch(m, nm));
