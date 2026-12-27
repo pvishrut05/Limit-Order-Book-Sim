@@ -101,6 +101,17 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             
             return true;
 
+        case 'U':
+            nm.exec_price = 0;
+            nm.type = im.type;
+            nm.timestamp_ns = im.timestamp;
+            nm.order_id = be64(im.msg+11); 
+            nm.new_order_id = be64(im.msg+19);
+            nm.size = be32(im.msg+27);
+            nm.price = be32(im.msg+31);
+
+            return true;
+
         default:
             return false;
     }
