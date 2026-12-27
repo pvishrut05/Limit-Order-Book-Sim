@@ -44,7 +44,7 @@ size_t drain(ItchReader& r){
 } // namespace
 
 
-TEST_CASE("S") {
+TEST_CASE("decode S") {
     const vec bytes = sampleStream();
     fix::TempItch f(bytes);
 
@@ -66,7 +66,7 @@ TEST_CASE("S") {
     CHECK(nm.type == 0);
 }
 
-TEST_CASE("R") {
+TEST_CASE("decode R") {
     const vec bytes = sampleStream();
     fix::TempItch f(bytes);
 
@@ -90,7 +90,7 @@ TEST_CASE("R") {
 }
 
 
-TEST_CASE("B") {
+TEST_CASE("decode B") {
     const vec bytes = sampleStream2();
     fix::TempItch f(bytes);
 
@@ -113,4 +113,32 @@ TEST_CASE("B") {
     CHECK(nm.size == 0);
     CHECK(nm.timestamp_ns == m.timestamp);
     CHECK(nm.type == 0);
+}
+
+
+TEST_CASE("decode A"){
+    //fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500)
+    const vec bytes = sampleStream();
+    fix::TempItch f(bytes);
+
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
+
+    ItchMessage m;
+    NormalizedMessage nm{};
+    r.next(m);
+    r.next(m);
+    r.next(m);
+
+    CHECK(decodeItch(m, nm));
+
+    CHECK(nm.exec_price == 0);
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.price == 272500);
+    CHECK(nm.side == -1);
+    CHECK(nm.size == 100);
+    CHECK(nm.timestamp_ns == m.timestamp);
+    CHECK(nm.type == 'A');
+    CHECK(nm.order_id == 15835012);
+
 }
