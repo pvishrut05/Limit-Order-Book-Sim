@@ -20,9 +20,11 @@ vec sampleStream(){
         fix::stock_directory(kLoc, kOpen + 1, "INTC"),
         fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500),
         fix::executed(kLoc, kT2, 15835012, 34, 7781),
-        fix::opaque('I', kLoc, kT2 + 1)
+        fix::executed_price(kLoc, kT2+2, 15835012, 50, 7781, 'Y', 273000),
+        fix::opaque('I', kLoc, kT2 + 3)
     });
 }
+
 
 vec sampleStream2(){
     return fix::stream({
@@ -279,3 +281,30 @@ TEST_CASE("decode E"){
     CHECK(nm.order_id == 15835012);
 }
 
+
+TEST_CASE("decode C"){
+     const vec bytes = sampleStream();
+    fix::TempItch f(bytes);
+
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
+
+    ItchMessage m;
+    NormalizedMessage nm{};
+    r.next(m);
+    r.next(m);
+    r.next(m);
+    r.next(m);
+    r.next(m); 
+
+    CHECK(decodeItch(m, nm));
+
+    CHECK(nm.exec_price == 273000);
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.price == PRICE_ABSENT);
+    CHECK(nm.side == SIDE_ABSENT);
+    CHECK(nm.size == 50);
+    CHECK(nm.timestamp_ns == m.timestamp);
+    CHECK(nm.type == 'C');
+    CHECK(nm.order_id == 15835012);
+}
