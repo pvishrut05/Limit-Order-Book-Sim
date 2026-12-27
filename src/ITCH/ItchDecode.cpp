@@ -15,7 +15,7 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             nm.timestamp_ns = im.timestamp;
             nm.type = 0;
             return false;
-            
+
         case 'R':
             nm.exec_price = 0;
             nm.new_order_id = 0;
@@ -38,7 +38,7 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             nm.type = 0;
             return false;
 
-        case 'A':
+        case 'A': case 'F':
             nm.exec_price = 0;
             nm.new_order_id = 0;
             nm.type = im.type;
@@ -52,6 +52,10 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             nm.size = be32(im.msg+20);
             nm.price = be32(im.msg+32);
             return true;
+
+        
+        
+
         default:
             return false;
     }

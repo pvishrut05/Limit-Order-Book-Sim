@@ -34,6 +34,18 @@ vec sampleStream2(){
     });
 }
 
+vec sampleStream3(){
+    return fix::stream({
+        fix::system_event(kOpen, 'O'),
+        fix::stock_directory(kLoc, kOpen + 1, "INTC"),
+        fix::add_mpid(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500, "OPT"),
+        fix::executed(kLoc, kT2, 15835012, 34, 7781),
+        fix::opaque('I', kLoc, kT2 + 1)
+    });
+}
+
+
+
 size_t drain(ItchReader& r){
     ItchMessage m;
     size_t n = 0;
@@ -140,5 +152,30 @@ TEST_CASE("decode A"){
     CHECK(nm.timestamp_ns == m.timestamp);
     CHECK(nm.type == 'A');
     CHECK(nm.order_id == 15835012);
+}
 
+TEST_CASE("decode F"){
+    //fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500)
+    const vec bytes = sampleStream3();
+    fix::TempItch f(bytes);
+
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
+
+    ItchMessage m;
+    NormalizedMessage nm{};
+    r.next(m);
+    r.next(m);
+    r.next(m);
+
+    CHECK(decodeItch(m, nm));
+
+    CHECK(nm.exec_price == 0);
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.price == 272500);
+    CHECK(nm.side == -1);
+    CHECK(nm.size == 100);
+    CHECK(nm.timestamp_ns == m.timestamp);
+    CHECK(nm.type == 'F');
+    CHECK(nm.order_id == 15835012);
 }
