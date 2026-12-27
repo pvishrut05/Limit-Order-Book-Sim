@@ -62,9 +62,20 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             nm.side = SIDE_ABSENT;
             nm.size = be32(im.msg+19);
             nm.price = PRICE_ABSENT;
+
             return true;
 
+        case 'D':
+            nm.exec_price = 0;
+            nm.new_order_id = 0;
+            nm.type = im.type;
+            nm.timestamp_ns = im.timestamp;
+            nm.order_id = be64(im.msg+11);
+            nm.side = SIDE_ABSENT;
+            nm.price = PRICE_ABSENT;
+            nm.size = 0;
 
+            return true;
             
         default:
             return false;
