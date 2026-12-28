@@ -78,6 +78,14 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             nm.price = be32(im.msg + 32);
             return true; 
 
+        case 'Q':
+            nm.type  = 6;
+            nm.size  = be64(im.msg + 11);
+            nm.price = be32(im.msg + 27);
+            nm.side  = SIDE_ABSENT;
+
+            return true;
+
 
         case 'U':
             nm.type = 8;
