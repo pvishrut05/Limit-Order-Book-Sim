@@ -25,6 +25,9 @@ void print_system_events(ostream& os, const ScanStats& s);
 //Itch MP2
 void print_locate_summary(ostream& os, const LocateMap& m, const LocateScan& scan, string_view sym, optional<uint16_t> locate);
 
+//Itch MP3
+
+void print_normalized_histogram(ostream& os, const ScanStats& s);
 
 #endif
 

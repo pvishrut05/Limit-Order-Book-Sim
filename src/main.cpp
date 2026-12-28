@@ -44,6 +44,7 @@ namespace{
         print_scan_summary(cout, stats, fileBytes);
         print_type_histogram(cout, stats);
         print_system_events(cout, stats);
+        print_normalized_histogram(cout, stats);
 
         const auto ms =
             chrono::duration_cast<chrono::milliseconds>(t1 - t0).count();
@@ -66,13 +67,16 @@ namespace{
             cerr << '\n';
             return false;
         }
+        uint64_t normTotal = 0;
+        for(int t = 0; t <= 8; ++t) normTotal += stats.byNormType[t];
 
         const bool clean =
-            stats.bytesConsumed      == fileBytes &&
-            stats.tsRegressions      == 0 &&
-            stats.lengthMismatches   == 0 &&
-            stats.unknownTypes       == 0 &&
-            stats.systemEvents.size() == 6;
+            stats.bytesConsumed == fileBytes &&
+            stats.tsRegressions == 0 &&
+            stats.lengthMismatches == 0 &&
+            stats.unknownTypes == 0 &&
+            stats.systemEvents.size() == 6 &&
+            normTotal  == stats.messages;
 
         return clean;
     }

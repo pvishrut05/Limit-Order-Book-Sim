@@ -168,6 +168,82 @@ void print_locate_summary(ostream& os, const LocateMap& m, const LocateScan& sca
     else       os << "not in this venue's directory   [FAIL]\n";
 }
 
+//ITCH MP3
+
+const char* normTypeName(int t){
+    switch(t){
+        case 0: return "no normalized message";
+        case 1: return "new limit order";
+        case 2: return "partial cancel";
+        case 3: return "full delete";
+        case 4: return "visible execution";
+        case 5: return "hidden execution";
+        case 6: return "cross";
+        case 7: return "trading action";
+        case 8: return "replace";
+        default: return "(out of range)";
+    }
+}
+
+void print_normalized_histogram(ostream& os, const ScanStats& s){
+
+    // What each normalized type must equal, derived from the raw histogram
+    // collected on the same walk. No external reference, no hardcoded numbers.
+    uint64_t expect[9] = {};
+    expect[1] = s.byType['A'] + s.byType['F'];
+    expect[2] = s.byType['X'];
+    expect[3] = s.byType['D'];
+    expect[4] = s.byType['E'] + s.byType['C'];
+    expect[5] = s.byType['P'];
+    expect[6] = s.byType['Q'];
+    expect[7] = s.byType['H'];
+    expect[8] = s.byType['U'];
+
+    uint64_t mapped = 0;
+    for(int t = 1; t <= 8; ++t) mapped += expect[t];
+    expect[0] = (s.messages >= mapped) ? s.messages - mapped : 0;
+
+    const auto savedFlags = os.flags();
+
+    os << "\n=== normalized types ===\n";
+
+    bool allOk = true;
+    for(int t = 1; t <= 8; ++t){
+        const bool ok = (s.byNormType[t] == expect[t]);
+        allOk = allOk && ok;
+        os << "  " << t << "  "
+           << std::left  << std::setw(24) << normTypeName(t)
+           << std::right << std::setw(13) << s.byNormType[t]
+           << "   expected " << std::setw(13) << expect[t]
+           << "   [" << (ok ? "OK" : "FAIL") << "]\n";
+    }
+
+    const bool zeroOk = (s.byNormType[0] == expect[0]);
+    allOk = allOk && zeroOk;
+    os << "  -  "
+       << std::left  << std::setw(24) << normTypeName(0)
+       << std::right << std::setw(13) << s.byNormType[0]
+       << "   expected " << std::setw(13) << expect[0]
+       << "   [" << (zeroOk ? "OK" : "FAIL") << "]\n";
+
+    uint64_t total = 0;
+    for(int t = 0; t <= 8; ++t) total += s.byNormType[t];
+    const bool totalOk = (total == s.messages);
+    allOk = allOk && totalOk;
+
+    os << "     "
+       << std::left  << std::setw(24) << "total"
+       << std::right << std::setw(13) << total
+       << "   messages  " << std::setw(13) << s.messages
+       << "   [" << (totalOk ? "OK" : "FAIL") << "]\n";
+
+    os << "  mapping " << (allOk
+        ? "agrees with the raw type histogram\n"
+        : "DISAGREES with the raw type histogram -- see the FAIL lines\n");
+
+    os.flags(savedFlags);
+}
+
 
 
 //void print_mismatch(ostream& os, NormalizedMessage& nm, DiffResult& d, TopOfBook& mine, TopOfBook& ref, int lvl); 
