@@ -216,6 +216,61 @@ Four things in that distribution matter for what comes next.
 
 **There are exactly 13 `C` messages.** Executed-with-price is the case where the shares leave at the order's display price while the message carries the tape price, and it is the likeliest place for two independent reconstructors to disagree. Thirteen is few enough to decode and adjudicate every one by hand during MP4.
 
+### Full decode (MP3)
+
+Framing finds every message; decode reads the bodies. `decodeItch` takes an `ItchMessage` and produces a `NormalizedMessage`, returning false for the types that have no book effect at all (`S`, `R`, `B` and everything skipped by length). After this the ITCH path reaches the same `apply()` and `OrderBook` the LOBSTER path has been feeding since the start.
+
+Mechanically it is the simplest milestone: fields at fixed offsets, read with helpers that were already tested. What makes it substantive is that it forces four decisions LOBSTER's exporter had already made on the engine's behalf.
+
+**Price and side are absent on `X`, `D` and `E`.** Those messages carry a reference and a quantity and nothing else — the exchange already sent the price and side on the `A`, and expects the consumer to have kept them. The tempting fix is a reference-to-attributes map in the decoder, which is the same duplicate map the replace correction rejected: `OrderBook::orders_` already holds exactly those facts under exactly that key, and a second copy has to replicate the whole order lifecycle to stay consistent. The removal messages' price and side are not missing information to recover, they are redundant by construction. So `NormalizedMessage` carries `PRICE_ABSENT` (`INT64_MIN`) and `SIDE_ABSENT` (`0`), and the book's price- and side-agreement assertions became conditional on the value being present. The book reads its own record either way.
+
+**The unknown-reference fallback is off on this path.** On the LOBSTER path a removal can legitimately reference an order whose add fell outside the visible window, and the only recourse is to trust the message's price and side — that branch is where the 118 divergences come from. On ITCH, replaying from the `O` message with the complete feed, every `E C X D U` references an order whose add was processed. A miss is a bug in framing, decode or the book, never in the data. `OrderBook` now defaults to strict and the LOBSTER path opts into tolerance, so forgetting the flag fails loudly rather than silently producing a wrong book. The fallback also *requires* price and side, which this path does not have, so the two decisions are one decision.
+
+**`size` widened to `uint64_t`.** `Q` carries shares in eight bytes, the only such field in the protocol. The better argument is consistency: `RestingOrder::size` and `Level::size` were already 64-bit while the `OrderBook` entry points took `uint32_t`, so there was an implicit narrowing at the `apply()` boundary. Widening removed it rather than adding one.
+
+**Trading state is encoded in `price` on a type 7**, following LOBSTER: `-1` halted, `0` quotation only, `1` trading, with `-2` added for ITCH's paused state, which LOBSTER does not distinguish. `PRICE_ABSENT` is `INT64_MIN` precisely so that `-1` stays available here.
+
+### The reconciliation checks itself
+
+MP3's gate needs no recorded expectations. The raw type histogram and the normalized histogram are collected on the same walk, so the mapping is verified against itself, per type: `byNormType[1]` must equal `byType['A'] + byType['F']`, `byNormType[4]` must equal `byType['E'] + byType['C']`, and so on. A type routed to the wrong number makes exactly two rows disagree and the report names them. The totals must also sum to the message count, which catches anything dropped or double-counted.
+
+This is what caught the first version of the decoder, which assigned the ASCII type byte to `nm.type` instead of the normalized 1-8 value. `apply()` switches on that field, so every message would have been a silent no-op.
+
+### Results, full PSX venue file 2019-03-27
+
+61,784,530 messages, 1,846,164,990 bytes consumed to exactly end of file, across 8,712 symbols.
+
+| Type | Count | Share | | Normalized | Count |
+|---|---|---|---|---|---|
+| `A` Add Order | 27,591,807 | 44.66% | | 1 new limit order | 27,638,749 |
+| `D` Order Delete | 27,444,302 | 44.42% | | 2 partial cancel | 2,280,948 |
+| `U` Order Replace | 4,077,177 | 6.60% | | 3 full delete | 27,444,302 |
+| `X` Order Cancel | 2,280,948 | 3.69% | | 4 visible execution | 291,881 |
+| `E` Order Executed | 286,859 | 0.46% | | 5 hidden execution | 19,192 |
+| `F` Add with MPID | 46,942 | 0.08% | | 6 cross | 0 |
+| `P` Non-displayable | 19,192 | 0.03% | | 7 trading action | 8,777 |
+| `Y` Reg SHO | 8,853 | 0.01% | | 8 replace | 4,077,177 |
+| `H` Trading Action | 8,777 | 0.01% | | no normalized message | 23,504 |
+| `R` Stock Directory | 8,712 | 0.01% | | **total** | **61,784,530** |
+| `L` MPID Position | 5,932 | 0.01% | | | |
+| `C` Executed w/ Price | 5,022 | 0.01% | | | |
+| `S` System Event | 6 | 0.00% | | | |
+| `V` MWCB Decline Level | 1 | 0.00% | | | |
+
+Every normalized row agreed with its raw counterpart. System events: `O` 03:06:16, `S` 08:00:00, `Q` 09:30:00, `M` 16:00:00, `E` 17:00:00, `C` 17:05:00.
+
+**The assertions were live for that run.** The release build is `-O2 -g` with no `-DNDEBUG`, so `decodeItch`'s length-table check ran against all 61.8M messages and its buy/sell-indicator check against all 27,638,749 adds, neither firing. The same file was then replayed under AddressSanitizer and UndefinedBehaviorSanitizer with identical counts and no diagnostics, which is the first time the reader's refill arithmetic and the unaligned reads in `be48` have been exercised at that scale.
+
+Four observations from the distribution:
+
+**PSX ran no crosses at all.** Zero `Q` messages venue-wide, not merely for INTC. The cross decoder will never be exercised by this dataset or any PSX day, so its fixture test is the only check it will ever have.
+
+**Replace is 6.6% of the venue feed** — over four million messages the LOBSTER path never produced, since LOBSTER decomposes replaces before export.
+
+**8,777 `H` messages against 8,712 symbols,** roughly one each. So the trading-state machine gets real exercise venue-wide, unlike the single `H` in the INTC split file — and it confirms the state has to be keyed by locate rather than held globally.
+
+**Cancels and deletes outrun executions 102 to 1**, from `(27,444,302 + 2,280,948) / (286,859 + 5,022)`. INTC alone on this venue was 60 to 1; LOBSTER's Nasdaq-sourced INTC day in 2012 was 9.9 to 1.
+
 ## Building
 
 Requires CMake 3.20+ and a C++20 compiler. On macOS, `xcode-select --install` provides clang, lldb, and make.
@@ -327,7 +382,7 @@ Removals for unknown order IDs are expected (they reference pre-window depth) an
 ```
 LOBSTER CSV reader ──┐
                      ├──▶ NormalizedMessage ──▶ apply() ──▶ OrderBook ──▶ TopOfBook ──▶ BookDiff
-ItchReader ──────────┘  (MP1 done)                                            ▲
+ItchReader ─→ decode ┘                                                        ▲
                                                                               │
                                                     ReferenceBookReader ──────┘
 ```
@@ -389,13 +444,22 @@ Coverage includes: identical rows compare equal; size and price differences caug
 |---|---|---|---|---|---|---|---|---|---|
 | `v0.1-lobster` | INTC 2012-06-21 L10 | 624,038 | 1,441 ms | 172 ms | ~3.6M ev/s | Apple M5 Max | Apple clang 21.0.0 arm64 | macOS 26.6.2 | `-O2 -g` |
 
-Replay time excludes the reference diff (`--no-diff`). Debug-build timings are not recorded; that build runs under sanitizers at `-O0` and is roughly 8x slower.
+Replay time excludes the reference diff (`--no-diff`).
+
+ITCH front-end, framing plus header plus full decode, no book:
+
+| Build | Data | Messages | Time | Throughput | Flags |
+|---|---|---|---|---|---|
+| release | PSX 2019-03-27, full venue | 61,784,530 | 1,291 ms | 47.9M msg/s | `-O2 -g`, assertions live |
+| debug | PSX 2019-03-27, full venue | 61,784,530 | 11,008 ms | 5.6M msg/s | `-O0`, ASan + UBSan |
+
+Both on Apple M5 Max, Apple clang 21.0.0 arm64, macOS 26.6.2. Neither build defines `-DNDEBUG`, so every assertion in the reader, decoder and book is active in both numbers. The sanitized build is roughly 8.5x slower, almost all of it `-O0` rather than the sanitizers.
 
 ## Roadmap
 
 1. **ITCH 5.0 framing (MP1).** Done. Walks the 1.8 GB venue file to exactly end of file, decoding the shared header only.
 2. **Locate map and symbol filter (MP2).** Done. Directory parsed to 8,712 entries, INTC resolved to locate 4135, 6 MB split file re-reading to `CleanEOF`.
-3. **Full decode (MP3).** `A F E C X D U P Q H` into `NormalizedMessage`. One test per type decoding a hand-built byte array with known values, including a timestamp with a byte above `0x7F` and a replace whose new price differs from the old. Unknown order references become a hard failure on this front-end: the full feed from the start of the day contains every Add, so an unresolved reference has no honest fallback.
+3. **Full decode (MP3).** Done. All ten book-affecting types decoded and tested, verified against 61.8M messages venue-wide with the mapping self-checked against the raw histogram.
 4. **Full-day validation from ITCH (MP4).** Reconstruct from an empty book at the `O` message with no seed, and diff event by event against a patched `martinobdl/ITCH` on the same input.
 5. **Performance rewrite.** Arena-allocated order pool with `uint32_t` indices, intrusive FIFO per level, tick-indexed price array, `mmap` input. Measured against the `std::map` baseline above.
 6. **Matching engine and fill simulation.** Shadow book for simulated orders (never touching the historical book), queue-position tracking distinguishing cancel-driven from execution-driven advancement, configurable latency, markout measurement.

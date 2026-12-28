@@ -1,0 +1,55 @@
+
+---- raw venue file: data/itch/20190327.PSX_ITCH_50 ----
+
+=== ITCH scan summary ===
+  messages           61784530
+  bytes consumed     1846164990 of 1846164990   [OK]
+  termination        CleanEof   [OK]
+  first timestamp    03:06:16  (11176.494868626)
+  last timestamp     17:05:00  (61500.000007495)
+  ts regressions     0   [OK]
+  length mismatches  0   [OK]
+  unknown types      0   [OK]
+  system events      6   [OK]
+
+=== message types ===
+  A  Add Order                          27591807    44.66%
+  C  Order Executed with Price              5022     0.01%
+  D  Order Delete (full)                27444302    44.42%
+  E  Order Executed                       286859     0.46%
+  F  Add Order with MPID                   46942     0.08%
+  H  Stock Trading Action                   8777     0.01%
+  L  Market Participant Position            5932     0.01%
+  P  Trade, non-displayable                19192     0.03%
+  R  Stock Directory                        8712     0.01%
+  S  System Event                              6     0.00%
+  U  Order Replace                       4077177     6.60%
+  V  MWCB Decline Level                        1     0.00%
+  X  Order Cancel (partial)              2280948     3.69%
+  Y  Reg SHO Restriction                    8853     0.01%
+
+=== system events ===
+  O  03:06:16  start of messages
+  S  08:00:00  start of system hours
+  Q  09:30:00  start of market hours
+  M  16:00:00  end of market hours
+  E  17:00:00  end of system hours
+  C  17:05:00  end of messages
+  sequence "OSQMEC" expected "OSQMEC"   [OK]
+
+=== normalized types ===
+  1  new limit order              27638749   expected      27638749   [OK]
+  2  partial cancel                2280948   expected       2280948   [OK]
+  3  full delete                  27444302   expected      27444302   [OK]
+  4  visible execution              291881   expected        291881   [OK]
+  5  hidden execution                19192   expected         19192   [OK]
+  6  cross                               0   expected             0   [OK]
+  7  trading action                   8777   expected          8777   [OK]
+  8  replace                       4077177   expected       4077177   [OK]
+  -  no normalized message           23504   expected         23504   [OK]
+     total                        61784530   messages       61784530   [OK]
+  mapping agrees with the raw type histogram
+
+scan time 1291 ms   (47.86M msg/s)
+
+MP1 clean: framing, lengths, monotonicity and system events all pass
