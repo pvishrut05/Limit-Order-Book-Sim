@@ -53,3 +53,5 @@ MP4: The full construction and a diff harness
 
 12-24-2026. I finished working on MP2, it was really easy. Now I am working on decoding for MP3. There are somethings that I have to change within the old code so its taking longer than aspected. I have to amount of different symbols with the ITCH that never appear within LOBSTER. So I am looking for ways such that I am keep my conversion as similar as LOBSTER but not sure.
             After this project is done, and before moving on to quequing and more of the advanced things. I am planning on taking a break to learn and make another project (have not decided on the project yet)
+
+12-27-2026. Just finsihed building MP3. Moving towards understanding and starting MP4.
