@@ -153,7 +153,7 @@ TEST_CASE("decode A"){
     CHECK(nm.side == -1);
     CHECK(nm.size == 100);
     CHECK(nm.timestamp_ns == m.timestamp);
-    CHECK(nm.type == 'A');
+    CHECK(nm.type == 1);
     CHECK(nm.order_id == 15835012);
 }
 
@@ -179,7 +179,7 @@ TEST_CASE("decode F"){
     CHECK(nm.side == -1);
     CHECK(nm.size == 100);
     CHECK(nm.timestamp_ns == m.timestamp);
-    CHECK(nm.type == 'F');
+    CHECK(nm.type == 1);
     CHECK(nm.order_id == 15835012);
 }
 
@@ -216,7 +216,7 @@ TEST_CASE("decode X"){
     CHECK(nm.side == SIDE_ABSENT);
     CHECK(nm.size == 50);
     CHECK(nm.timestamp_ns == m.timestamp);
-    CHECK(nm.type == 'X');
+    CHECK(nm.type == 2);
     CHECK(nm.order_id == 15835012);
 }
 
@@ -252,7 +252,7 @@ TEST_CASE("decode D"){
     CHECK(nm.side == SIDE_ABSENT);
     CHECK(nm.size == 0);
     CHECK(nm.timestamp_ns == m.timestamp);
-    CHECK(nm.type == 'D');
+    CHECK(nm.type == 3);
     CHECK(nm.order_id == 15835012);
 }
 
@@ -278,7 +278,7 @@ TEST_CASE("decode E"){
     CHECK(nm.side == SIDE_ABSENT);
     CHECK(nm.size == 34);
     CHECK(nm.timestamp_ns == m.timestamp);
-    CHECK(nm.type == 'E');
+    CHECK(nm.type == 4);
     CHECK(nm.order_id == 15835012);
 }
 
@@ -306,7 +306,7 @@ TEST_CASE("decode C"){
     CHECK(nm.side == SIDE_ABSENT);
     CHECK(nm.size == 50);
     CHECK(nm.timestamp_ns == m.timestamp);
-    CHECK(nm.type == 'C');
+    CHECK(nm.type == 4);
     CHECK(nm.order_id == 15835012);
 }
 
@@ -334,6 +334,7 @@ TEST_CASE("decode U"){
     CHECK(nm.side == SIDE_ABSENT);
     CHECK(nm.size == 16);
     CHECK(nm.timestamp_ns == m.timestamp);
-    CHECK(nm.type == 'U');
+    CHECK(nm.type == 8);
     CHECK(nm.order_id == 15835012);
 }
+

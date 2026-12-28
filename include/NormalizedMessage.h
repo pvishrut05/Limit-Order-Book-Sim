@@ -21,6 +21,11 @@ struct NormalizedMessage {
 
 inline constexpr int64_t PRICE_ABSENT = INT64_MIN;
 inline constexpr int8_t SIDE_ABSENT = 0;
+inline constexpr int64_t STATE_PAUSED  = -2;
+inline constexpr int64_t STATE_HALTED  = -1;
+inline constexpr int64_t STATE_QUOTE   =  0;
+inline constexpr int64_t STATE_TRADING =  1;
+
 
 
 #endif

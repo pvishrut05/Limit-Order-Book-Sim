@@ -1,63 +1,37 @@
 #include "../../include/ITCH/ItchDecode.h"
-
+#include <cassert>
 
 
 bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
 
+    nm = NormalizedMessage{};
+    nm.timestamp_ns = im.timestamp;
+
+    assert((!itchTypeKnown(im.type) || im.length == kItchMsgLen[im.type])
+           && "message length disagrees with the table for its type");
+
+
     switch (im.type){
         case 'S':
-            nm.exec_price = 0;
-            nm.new_order_id = 0;
-            nm.order_id = 0;
-            nm.price = 0;
-            nm.side = 0;
-            nm.size = 0;
-            nm.timestamp_ns = im.timestamp;
-            nm.type = 0;
-            return false;
-
         case 'R':
-            nm.exec_price = 0;
-            nm.new_order_id = 0;
-            nm.order_id = 0;
-            nm.price = 0;
-            nm.side = 0;
-            nm.size = 0;
-            nm.timestamp_ns = im.timestamp;
-            nm.type = 0;
-            return false;
-
         case 'B':
-            nm.exec_price = 0;
-            nm.new_order_id = 0;
-            nm.order_id = 0;
-            nm.price = 0;
-            nm.side = 0;
-            nm.size = 0;
-            nm.timestamp_ns = im.timestamp;
-            nm.type = 0;
             return false;
 
         case 'A': case 'F':
-            nm.exec_price = 0;
-            nm.new_order_id = 0;
-            nm.type = im.type;
-            nm.timestamp_ns = im.timestamp;
+            nm.type = 1;
             nm.order_id = be64(im.msg+11);
             if(static_cast<uint8_t>(*(im.msg+19)) == 'S'){
                 nm.side = -1;
             }else if(static_cast<uint8_t>(*(im.msg+19)) == 'B'){
                 nm.side = 1; 
             }
+            else assert(false && "add order has no valid buy/sell indicator");
             nm.size = be32(im.msg+20);
             nm.price = be32(im.msg+32);
             return true;
 
         case 'X':
-            nm.exec_price = 0;
-            nm.new_order_id = 0;
-            nm.type = im.type;
-            nm.timestamp_ns = im.timestamp;
+            nm.type = 2;
             nm.order_id = be64(im.msg+11);
             nm.side = SIDE_ABSENT;
             nm.size = be32(im.msg+19);
@@ -66,10 +40,7 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             return true;
 
         case 'D':
-            nm.exec_price = 0;
-            nm.new_order_id = 0;
-            nm.type = im.type;
-            nm.timestamp_ns = im.timestamp;
+            nm.type = 3;
             nm.order_id = be64(im.msg+11);
             nm.side = SIDE_ABSENT;
             nm.price = PRICE_ABSENT;
@@ -78,10 +49,7 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             return true;
 
         case 'E':
-            nm.exec_price = 0;
-            nm.new_order_id = 0;
-            nm.type = im.type;
-            nm.timestamp_ns = im.timestamp;
+            nm.type = 4;
             nm.order_id = be64(im.msg+11);
             nm.size = be32(im.msg+19);
             nm.side = SIDE_ABSENT;
@@ -91,9 +59,7 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
 
         case 'C':
             nm.exec_price = be32(im.msg+32);
-            nm.new_order_id = 0;
-            nm.type = im.type;
-            nm.timestamp_ns = im.timestamp;
+            nm.type = 4;
             nm.order_id = be64(im.msg+11);
             nm.size = be32(im.msg+19);
             nm.price = PRICE_ABSENT;
@@ -102,14 +68,13 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             return true;
 
         case 'U':
-            nm.exec_price = 0;
-            nm.type = im.type;
-            nm.timestamp_ns = im.timestamp;
+            nm.type = 8;
             nm.order_id = be64(im.msg+11); 
             nm.new_order_id = be64(im.msg+19);
             nm.size = be32(im.msg+27);
             nm.price = be32(im.msg+31);
-
+            nm.side = SIDE_ABSENT;
+            
             return true;
 
         default:
