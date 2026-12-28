@@ -311,25 +311,101 @@ TEST_CASE("decode C"){
 }
 
 
-// vec sampleStreamP(){
-//     return fix::stream({
-//         fix::system_event(kOpen, 'O'),
-//         fix::stock_directory(kLoc, kOpen + 1, "INTC"),
-//         fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500),
-//         fix::hidden_trade(kLoc, kT2, )
-//         fix::replace(kLoc, kT2+2, 15835012, 15835015, 16, 273000),
-//         fix::opaque('I', kLoc, kT2 + 3)
-//     });
-// }
+vec sampleStreamP(){
+    return fix::stream({
+        fix::system_event(kOpen, 'O'),
+        fix::stock_directory(kLoc, kOpen + 1, "INTC"),
+        fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500),
+        fix::hidden_trade(kLoc, kT2, 99999999, 'B', 500, "INTC", 275150, 7782),
+        fix::opaque('I', kLoc, kT2 + 1)
+    });
+}
 
-// TEST_CASE("decode P"){
+TEST_CASE("decode P maps to hidden execution, not to an add") {
+    fix::TempItch f(sampleStreamP());
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
 
-// }
+    ItchMessage m;
+    NormalizedMessage nm{};
+    r.next(m);
+    r.next(m);
+    r.next(m);
+    r.next(m);
+    
+  
+    CHECK(decodeItch(m, nm));
+
+    CHECK(nm.type == 5);
+    CHECK(nm.order_id == 99999999);
+    CHECK(nm.side == 1);             
+    CHECK(nm.size == 500);
+    CHECK(nm.price == 275150);
+    CHECK(nm.exec_price == 0);
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.timestamp_ns == kT2);
+}
 
 
+TEST_CASE("decode Q carries eight-byte shares and no side") {
+    fix::TempItch f(fix::stream({
+        fix::system_event(kOpen, 'O'),
+        fix::cross(kLoc, kT1, 1000000, "INTC", 272500, 9001, 'O')
+    }));
+    ItchReader r(f.path());
+    REQUIRE(r.is_open());
+
+    ItchMessage m;
+    NormalizedMessage nm{};
+
+    r.next(m);
+    r.next(m);
 
 
+    CHECK(decodeItch(m, nm));
 
+    CHECK(nm.type == 6);
+    CHECK(nm.size == 1000000);
+    CHECK(nm.price == 272500);
+    CHECK(nm.side == SIDE_ABSENT);        
+    CHECK(nm.order_id == 0);              
+    CHECK(nm.new_order_id == 0);
+    CHECK(nm.exec_price == 0);
+}
+
+TEST_CASE("decode H encodes each trading state") {
+    struct Case { char code; int64_t expected; const char* name; };
+    const Case cases[] = {
+        {'H', STATE_HALTED,  "halted"},
+        {'P', STATE_PAUSED,  "paused"},
+        {'Q', STATE_QUOTE,   "quotation only"},
+        {'T', STATE_TRADING, "trading"},
+    };
+
+    for(const Case& c : cases){
+        CAPTURE(c.name);
+
+        fix::TempItch f(fix::stream({
+            fix::trading_action(kLoc, kT1, "INTC", c.code, "LUDP")
+        }));
+        ItchReader r(f.path());
+
+        ItchMessage m;
+        NormalizedMessage nm{};
+        r.next(m);
+      
+        CHECK(decodeItch(m, nm));
+
+        CHECK(nm.type  == 7);
+        CHECK(nm.price == c.expected);
+        CHECK(nm.side  == -1);            
+        CHECK(nm.order_id == 0);
+        CHECK(nm.size == 0);
+        CHECK(nm.new_order_id == 0);
+        CHECK(nm.exec_price == 0);
+        CHECK(nm.timestamp_ns == kT1);
+    }
+}
 
 
 
