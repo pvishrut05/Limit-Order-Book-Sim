@@ -310,6 +310,29 @@ TEST_CASE("decode C"){
     CHECK(nm.order_id == 15835012);
 }
 
+
+// vec sampleStreamP(){
+//     return fix::stream({
+//         fix::system_event(kOpen, 'O'),
+//         fix::stock_directory(kLoc, kOpen + 1, "INTC"),
+//         fix::add(kLoc, kT1, 15835012, 'S', 100, "INTC", 272500),
+//         fix::hidden_trade(kLoc, kT2, )
+//         fix::replace(kLoc, kT2+2, 15835012, 15835015, 16, 273000),
+//         fix::opaque('I', kLoc, kT2 + 3)
+//     });
+// }
+
+// TEST_CASE("decode P"){
+
+// }
+
+
+
+
+
+
+
+
 TEST_CASE("decode U"){
      const vec bytes = sampleStream();
     fix::TempItch f(bytes);

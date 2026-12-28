@@ -67,6 +67,18 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             
             return true;
 
+
+        case 'P':
+            nm.type = 5;
+            nm.order_id = be64(im.msg + 11);
+            if (im.msg[19] == 'S') nm.side =  -1;
+            else if (im.msg[19] == 'B') nm.side =   1;
+            else assert(false && "hidden trade has no valid buy/sell indicator");
+            nm.size = be32(im.msg + 20);
+            nm.price = be32(im.msg + 32);
+            return true; 
+
+
         case 'U':
             nm.type = 8;
             nm.order_id = be64(im.msg+11); 
@@ -74,7 +86,7 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
             nm.size = be32(im.msg+27);
             nm.price = be32(im.msg+31);
             nm.side = SIDE_ABSENT;
-            
+
             return true;
 
         default:
