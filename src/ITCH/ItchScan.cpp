@@ -32,6 +32,12 @@ bool itchScan(const string& filename, ScanStats& stats, string& err){
         if(m.type == 'S' && m.length > 11){
             stats.systemEvents.push_back(SystemEvent{static_cast<char>(m.msg[11]), m.timestamp});
         }
+
+        NormalizedMessage nm{};
+        if(decodeItch(m, nm)){
+            if(nm.type >= 1 && nm.type <= 8) ++stats.byNormType[nm.type];
+            else ++stats.byNormType[0];
+        } else ++stats.byNormType[0];
     }
 
     stats.messages = r.messagesSeen();
