@@ -62,6 +62,7 @@ add_executable(test
     tests/test_itch_splitter.cpp
     tests/test_itch_locates.cpp
     tests/test_itch_decode.cpp
+    tests/test_itch_scan.cpp
 
 )
 target_link_libraries(test PRIVATE LOBSim)
