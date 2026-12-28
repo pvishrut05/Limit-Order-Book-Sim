@@ -86,7 +86,19 @@ bool decodeItch(const ItchMessage& im, NormalizedMessage& nm){
 
             return true;
 
+        case 'H':
+            nm.type = 7;
+            switch (im.msg[19]){
+                case 'H': nm.price = STATE_HALTED;  break;
+                case 'P': nm.price = STATE_PAUSED;  break;
+                case 'Q': nm.price = STATE_QUOTE;   break;
+                case 'T': nm.price = STATE_TRADING; break;
+                default: assert(false && "unknown trading state code"); break;
+            }
+            nm.side = -1;
+            
 
+            return true;
         case 'U':
             nm.type = 8;
             nm.order_id = be64(im.msg+11); 
