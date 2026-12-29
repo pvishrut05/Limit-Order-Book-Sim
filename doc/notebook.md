@@ -55,3 +55,9 @@ MP4: The full construction and a diff harness
             After this project is done, and before moving on to quequing and more of the advanced things. I am planning on taking a break to learn and make another project (have not decided on the project yet)
 
 12-27-2026. Just finsihed building MP3. Moving towards understanding and starting MP4.
+
+12-28-2026. Working on building MP4. I researched a solid refernce that I could test my final book against and will be using martinobdl. this is the link:https://github.com/martinobdl/ITCH 
+
+I changed the output types around so that they would match mine, other than that everything else is kept the same.
+
+
