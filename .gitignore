@@ -4,3 +4,8 @@ build/
 data/itch/
 ref/
 env/
+
+mine_*.csv
+out
+trace.txt
+.DS_Store
