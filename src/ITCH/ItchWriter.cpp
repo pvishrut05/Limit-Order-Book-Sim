@@ -9,7 +9,7 @@ ReplayWriter::ReplayWriter(const string& msgPath, const string& bookPath, int lv
     msg_ << "time,type,id,new_id,size,price,direction,exec_price\n";
 
     book_ << "time";
-    for(int i = 1; i <= levels_; ++i){
+    for(int i = 1; i <= lvls; ++i){
         book_ << ',' << i << "_ask_price"
               << ',' << i << "_ask_vol"
               << ',' << i << "_bid_price"
@@ -32,9 +32,19 @@ void ReplayWriter::writeMessage(uint64_t ts_ns, uint8_t type,
     int64_t price, int8_t direction, int64_t exec_price){
     
 
+        msg_ << secNs(ts_ns) << ','
+         << static_cast<int>(type) << ','
+         << id << ','
+         << new_id << ','
+         << size << ',';
 
+    
+    if(price != PRICE_ABSENT) msg_ << price;
+    msg_ << ',';
 
-        
+    msg_ << static_cast<int>(direction) << ','
+         << exec_price << '\n';
 
-
+    ++rows_;
 }
+
