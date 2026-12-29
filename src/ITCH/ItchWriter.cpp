@@ -48,3 +48,16 @@ void ReplayWriter::writeMessage(uint64_t ts_ns, uint8_t type,
     ++rows_;
 }
 
+void ReplayWriter::writeBook(uint64_t ts, const TopOfBook& top){
+    book_ << secNs(ts);
+
+    for(int i = 0; i < lvls; ++i){
+        if(i < top.n_ask) book_ << ',' << top.ask[i].price << ',' << top.ask[i].size;
+        else              book_ << ",,";
+
+        if(i < top.n_bid) book_ << ',' << top.bid[i].price << ',' << top.bid[i].size;
+        else              book_ << ",,";
+    }
+    book_ << '\n';
+
+}
