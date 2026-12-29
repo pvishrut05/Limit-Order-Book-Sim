@@ -33,6 +33,8 @@ class OrderBook {
         uint64_t level_shares() const;
         uint64_t order_shares() const;
 
+        bool lookUp(uint64_t id, RestingOrder& out);
+
 
 
 

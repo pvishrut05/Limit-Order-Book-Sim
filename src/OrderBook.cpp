@@ -235,3 +235,13 @@ uint64_t OrderBook::order_shares() const {
     for(const auto& [id, o] : orders_) t += o.size;
     return t;
 }
+
+
+bool OrderBook::lookUp(uint64_t id, RestingOrder& out){
+
+    auto it = orders_.find(id);
+    if (it == orders_.end()) return false;
+
+    out = it->second;
+    return true;
+}
