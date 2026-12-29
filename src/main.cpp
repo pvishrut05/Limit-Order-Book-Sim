@@ -81,16 +81,29 @@ namespace{
         return clean;
     }
 
-    int runItchMode(const string& itchPath, const string& symbol, const string& splitPath, bool full, bool replay, int lvls){
+    int runItchMode(const string& itchPath, const string& symbol, 
+        const string& splitPath, bool full, 
+        bool replay, int lvls, const string& outMsg, const string& outBook){
         if(replay){
             OrderBook ob;                      // empty. Never seeded.
             ReplayStats rs;
             string err;
 
+            std::unique_ptr<ReplayWriter> writer;
+            if(!outMsg.empty() && !outBook.empty()){
+                writer = std::make_unique<ReplayWriter>(outMsg, outBook, lvls);
+                if(!writer->is_open()){
+                    cerr << "could not open output files\n";
+                    return 2;
+                }
+            }
+
             using sclock = chrono::steady_clock;
             const auto t0 = sclock::now();
-            const bool ok = itchReplay(itchPath, ob, rs, err, lvls);
+            const bool ok = itchReplay(itchPath, ob, rs, err, lvls, writer.get());
             const auto t1 = sclock::now();
+
+            
 
             print_replay(cout, rs, lvls);
 
@@ -123,6 +136,10 @@ namespace{
                 ? "\nMP4a clean: replayed from an empty book with every reference "
                 "resolved and shares conserved\n"
                 : "\nMP4a incomplete: see the FAIL lines above\n");
+
+            if(writer) cout << "\nwrote " << writer->rows() << " rows to\n"
+                    << "  " << outMsg  << '\n'
+                    << "  " << outBook << '\n';
 
             return clean ? 0 : 1;
         }
@@ -230,7 +247,7 @@ int main(int argc, char* argv[]){
     size_t limit = 624040;
     size_t seedr = 0;
     int level = 10;
-    string message, book, itchPath, symbol, splitPath;
+    string message, book, itchPath, symbol, splitPath, msgPath, bookPath;
     bool no_seed = false;
     bool diffCheck = true;
     bool fullDirectory = false;
@@ -247,6 +264,8 @@ int main(int argc, char* argv[]){
         else if(a == "--split" && argc > i + 1) splitPath = argv[++i];
         else if(a == "--full-directory") fullDirectory = true;
         else if(a == "--replay") doReplay = true;
+        else if(a == "--out-messages" && argc > i + 1) msgPath = argv[++i];
+        else if(a == "--out-book" && argc > i + 1) bookPath = argv[++i];
         
         //lobster
         else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
@@ -257,14 +276,14 @@ int main(int argc, char* argv[]){
         else if(a == "--seed" && argc > i + 1) seedr = stoull(argv[++i]);
         else if( a == "--no-diff") diffCheck = false;
         
-        else {cerr << "Unknown command line argument "; return 2;}
+        else {cerr << "Unknown command line argument " << argv[i]; return 2;}
     }
     
 //Itch
 
     //Itch
     if(!itchPath.empty()){
-        return runItchMode(itchPath, symbol, splitPath, fullDirectory, doReplay, level);
+        return runItchMode(itchPath, symbol, splitPath, fullDirectory, doReplay, level, msgPath, bookPath);
     }
     
 
