@@ -2,4 +2,4 @@ data/
 build/
 .vscode
 data/itch/
-ref/out
+ref/
