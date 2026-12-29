@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+
 struct Level {
 
     int64_t price = 0;
