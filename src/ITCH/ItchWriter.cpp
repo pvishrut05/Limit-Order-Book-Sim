@@ -15,6 +15,7 @@ ReplayWriter::ReplayWriter(const string& msgPath, const string& bookPath, int lv
               << ',' << i << "_bid_price"
               << ',' << i << "_bid_vol";
     }
-    book_ << '\n'
+    book_ << '\n';
 
 }
+
