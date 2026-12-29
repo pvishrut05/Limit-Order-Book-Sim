@@ -35,6 +35,8 @@ void take(Book& book, int64_t price, uint64_t amount) {
 void OrderBook::remove_from_level(int64_t price, uint64_t amount, int8_t side){
     assert((side == 1 || side == -1) && "bad side");
 
+    shares_removed_ += amount;
+
     if (side == 1) {
         take(bids_, price, amount);
     } else {
@@ -59,6 +61,9 @@ void OrderBook::New(uint64_t order_id, uint64_t size, int64_t price, int8_t side
     orders_[order_id].price_e4 = price;
     orders_[order_id].size = size;
     orders_[order_id].side = side;
+
+    shares_added_ += size;
+    if(orders_.size() > peak_live_orders_) peak_live_orders_ = orders_.size();
 
 }
 
@@ -192,7 +197,12 @@ void OrderBook::seed(const TopOfBook& snap) {
     bids_.clear();
     asks_.clear();
     orders_.clear();
-    unknown_id_hits_      = 0;
+    unknown_id_hits_ = 0;
+
+    unknown_id_hits_ = 0;
+    peak_live_orders_ = 0;
+    shares_added_ = 0;
+    shares_removed_ = 0;
     
 
     for (int i = 0; i < snap.n_bid; ++i) {
