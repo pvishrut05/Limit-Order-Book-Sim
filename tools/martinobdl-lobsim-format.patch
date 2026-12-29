@@ -1,0 +1,360 @@
+diff --git a/include/Message.hpp b/include/Message.hpp
+index 42b0004..6c52db2 100644
+--- a/include/Message.hpp
++++ b/include/Message.hpp
+@@ -9,6 +9,10 @@
+ class Message{
+ private:
+     char type = 0;
++    // PATCHED: setType() collapses D and X onto one letter, which loses the
++    // distinction between a partial cancel and a full delete. The original
++    // ITCH letter is kept here for output only; the book is untouched.
++    char rawType = 0;
+     id_type id = ID_DEFAULT;
+     time_type timestamp = 0;
+ 
+@@ -55,6 +59,7 @@ public:
+     void setMPID(const char &);
+ 
+     char getType(void) const;
++    char getRawType(void) const;
+     id_type getId(void) const;
+     time_type getTimeStamp(void) const;
+     side_type getSide(void) const;
+diff --git a/include/utility.hpp b/include/utility.hpp
+index a8b1ff4..aa050b3 100644
+--- a/include/utility.hpp
++++ b/include/utility.hpp
+@@ -1,6 +1,9 @@
+ #ifndef UTILITY_H
+ #define UTILITY_H
+ 
++#include <cstdint>
++#include <cstdio>
++#include <string>
+ #include <iostream>
+ #include <climits>
+ // #include <netinet/in.h>
+@@ -11,7 +14,10 @@
+  * @file utility.cpp
+  */
+ 
+-typedef double price_type;
++// PATCHED: was double. Prices are now the raw ITCH value in 1/10000 of a
++// dollar, matching LOBSTER's unit. Integer keys also remove the
++// floating-point map keys and the six-significant-digit output loss.
++typedef int64_t price_type;
+ typedef long size_type;
+ typedef uint64_t id_type;
+ typedef long long time_type;
+@@ -22,6 +28,9 @@ extern side_type SIDE_DEFAULT;
+ extern size_type SIZE_DEFAULT;
+ extern price_type PRICE_DEFAULT;
+ 
++// PATCHED: nanoseconds since midnight as "34200.005742728".
++std::string seconds_ns(time_type ns);
++
+ /**
+  * Utility function for swapping 16 bits from little endian to big endian format.
+  *
+diff --git a/src/BookConstructor.cpp b/src/BookConstructor.cpp
+index 8f69143..37a686e 100644
+--- a/src/BookConstructor.cpp
++++ b/src/BookConstructor.cpp
+@@ -20,11 +20,13 @@ BookConstructor::BookConstructor(const std::string &inputMessageCSV,
+     messageWriter(outputMessageCSV),
+     bookWriter(outputBookCSV),
+     levels(_levels){
+-        messageWriter.writeLine("time,type,id,side,size,price,cancSize,execSize,oldId,oldSize,oldPrice,mpid\n");
++        // PATCHED: LOBSim comparison format.
++        messageWriter.writeLine("time,type,id,new_id,size,price,direction,exec_price\n");
+         std::string bookHeader = "time,";
+         for(size_t i = 1; i<=levels; i++){
+             std::string num = std::to_string(i);
+-            bookHeader += num+"_bid_price,"+num+"_bid_vol,"+num+"_ask_price,"+num+"_ask_vol,";
++            // PATCHED: ask before bid.
++            bookHeader += num+"_ask_price,"+num+"_ask_vol,"+num+"_bid_price,"+num+"_bid_vol,";
+         }
+         bookWriter.writeLine(bookHeader.substr(0, bookHeader.size()-1)+'\n');
+     }
+diff --git a/src/Message.cpp b/src/Message.cpp
+index 6777e94..f1be85f 100644
+--- a/src/Message.cpp
++++ b/src/Message.cpp
+@@ -8,6 +8,7 @@ Message::Message(const char& _type,
+         timestamp(_timestamp){};
+ 
+ void Message::setType(const char& _type){
++    rawType = _type;   // PATCHED
+     if(_type =='A' || _type == 'F'){
+         // Messages related to adding new order.
+         // The only difference between them:
+@@ -46,6 +47,8 @@ void Message::setType(const char& _type){
+     }
+ }
+ 
++char Message::getRawType(void) const { return rawType; }   // PATCHED
++
+ void Message::setId(const id_type& _id){
+     id = _id;
+ }
+@@ -143,63 +146,87 @@ bool Message::isEmpty()const{
+     return (id==ID_DEFAULT);
+ }
+ 
++// PATCHED: emits the LOBSim comparison format rather than this tool's native
++// one. Columns: time,type,id,new_id,size,price,direction,exec_price
++//
++//   time       seconds since midnight with nine decimals, from the integer
++//   type       LOBSTER numbering, 1..8, derived from the ORIGINAL ITCH letter
++//   id         the order this message is about; for a replace, the OLD id
++//   new_id     the new reference on a replace, 0 otherwise
++//   size       the shares THIS EVENT moved, not the remaining quantity
++//   price      the price the BOOK used, in 1/10000 of a dollar
++//   direction  1 bid, -1 ask (side is a bool here: true means sell)
++//   exec_price the tape price on a C, 0 otherwise
++//
++// None of this changes reconstruction. Only the shape of the output.
+ std::string Message::getString(void)const{
+-    std::ostringstream string_builder;
+-    if(!isEmpty()){
+-        string_builder  << timestamp << ",";
+-    }
+-    else{
+-        string_builder  << ",";
+-    }
+-
+-    if(!isEmpty()){
+-        string_builder  << type  << ","
+-                        << id << ","
+-                        << side << ",";
+-    }
+-    else{
+-        string_builder  << ","
+-                        << ","
+-                        << ",";
+-    }
+-    if(remSize!=SIZE_DEFAULT){
+-        string_builder << remSize;
+-    }
+-    string_builder << ",";
+-
+-    if(price!=PRICE_DEFAULT){
+-        string_builder << price;
+-    }
+-    string_builder << ",";
+-
+-    if(cancSize!=SIZE_DEFAULT){
+-        string_builder << cancSize;
+-    }
+-    string_builder << ",";
+-
+-    if(execSize!=SIZE_DEFAULT){
+-        string_builder << execSize;
+-    }
+-    string_builder << ",";
+-
+-    if(oldId!=ID_DEFAULT){
+-        string_builder << oldId;
+-    }
+-    string_builder << ",";
+-
+-    if(oldSize!=SIZE_DEFAULT){
+-        string_builder << oldSize;
+-    }
+-    string_builder << ",";
+-
+-    if(oldPrice!=PRICE_DEFAULT){
+-        string_builder << oldPrice;
+-    }
+-    string_builder << ",";
+-    string_builder << mpid;
+-    string_builder << std::endl;
+-
+-    return string_builder.str();
++    std::ostringstream sb;
++
++    if(isEmpty()){
++        return std::string(",,,,,,,\n");
++    }
++
++    // ---- type: original ITCH letter to LOBSTER numbering ----------------
++    int lobType = 0;
++    switch(rawType){
++        case 'A': case 'F': lobType = 1; break;
++        case 'X':           lobType = 2; break;
++        case 'D':           lobType = 3; break;
++        case 'E': case 'C': lobType = 4; break;
++        case 'P':           lobType = 5; break;
++        case 'Q':           lobType = 6; break;
++        case 'H':           lobType = 7; break;
++        case 'U':           lobType = 8; break;
++        default:            lobType = 0; break;
++    }
++
++    // ---- size: the quantity this event moved ----------------------------
++    size_type eventSize = 0;
++    switch(rawType){
++        case 'A': case 'F': case 'U':
++            eventSize = (remSize != SIZE_DEFAULT) ? remSize : 0;
++            break;
++        case 'X': case 'D':
++            eventSize = (cancSize != SIZE_DEFAULT) ? cancSize : 0;
++            break;
++        case 'E': case 'C': case 'P':
++            eventSize = (execSize != SIZE_DEFAULT) ? execSize : 0;
++            break;
++        default:
++            eventSize = 0;
++            break;
++    }
++
++    // ---- price: what the book used --------------------------------------
++    // On a C the shares leave at the order's DISPLAY price, which this tool
++    // put in oldPrice; `price` holds the tape price and goes to its own column.
++    price_type bookPrice = price;
++    price_type tapePrice = 0;
++    if(rawType == 'C'){
++        bookPrice = (oldPrice != PRICE_DEFAULT) ? oldPrice : PRICE_DEFAULT;
++        tapePrice = (price    != PRICE_DEFAULT) ? price    : 0;
++    }
++
++    // This tool puts the NEW reference in `id` and the old one in `oldId`.
++    // LOBSim's convention is the opposite: the old reference identifies the
++    // message, the new one is a separate column.
++    const id_type outId    = (rawType == 'U' && oldId != ID_DEFAULT) ? oldId : id;
++    const id_type outNewId = (rawType == 'U') ? id : 0;
++
++    sb << seconds_ns(timestamp) << ","
++       << lobType << ","
++       << outId << ","
++       << outNewId << ","
++       << eventSize << ",";
++
++    if(bookPrice != PRICE_DEFAULT) sb << bookPrice;
++    sb << ",";
++
++    sb << (side ? -1 : 1) << ","
++       << tapePrice
++       << std::endl;
++
++    return sb.str();
+ }
+ 
+ void Message::print() const {
+diff --git a/src/OrderBook.cpp b/src/OrderBook.cpp
+index c6bea0a..2701634 100644
+--- a/src/OrderBook.cpp
++++ b/src/OrderBook.cpp
+@@ -5,7 +5,8 @@ std::string OrderBook::getString(const size_t &level) const {
+     size_t buyDepth = buySide.size(); // The number of bid prices available in the book
+     size_t sellDepth = sellSide.size(); // The number of ask prices available in the book
+     std::ostringstream string_builder;
+-    string_builder << timestamp << ",";
++    // PATCHED: seconds with nine decimals, formatted from the integer.
++    string_builder << seconds_ns(timestamp) << ",";
+ 
+     // The best bid price is the smallest value stored in ordered map
+     std::map<price_type,size_type>::const_reverse_iterator it_buy = buySide.rbegin();
+@@ -14,15 +15,8 @@ std::string OrderBook::getString(const size_t &level) const {
+     std::map<price_type,size_type>::const_iterator it_sell = sellSide.begin();
+ 
+ 
++    // PATCHED: ask before bid, matching LOBSTER's orderbook column order.
+     for (unsigned i = 0; i < level; i++){
+-        if( i < buyDepth){
+-            string_builder << it_buy->first << ","<< it_buy->second << ",";
+-            ++it_buy;
+-        }
+-        else{ // no prices on buy side left
+-            string_builder << ",,";
+-        }
+-
+         if (i < sellDepth){
+             string_builder << it_sell->first << "," << it_sell->second << ",";
+             ++it_sell;
+@@ -30,6 +24,14 @@ std::string OrderBook::getString(const size_t &level) const {
+         else{ // no prices on sell side left
+             string_builder << ",,";
+         }
++
++        if( i < buyDepth){
++            string_builder << it_buy->first << ","<< it_buy->second << ",";
++            ++it_buy;
++        }
++        else{ // no prices on buy side left
++            string_builder << ",,";
++        }
+     }
+ 
+     // Removing the last character from string stream: comma
+diff --git a/src/Reader.cpp b/src/Reader.cpp
+index b9b3fae..1f8c23f 100644
+--- a/src/Reader.cpp
++++ b/src/Reader.cpp
+@@ -211,7 +211,7 @@ Message Reader::createMessage(void){
+             msg.setId(static_cast<id_type>(orderId));
+             msg.setSide(static_cast<side_type>(direction == 'S'));
+             msg.setRemSize(static_cast<size_type>(size));
+-            msg.setPrice(static_cast<price_type>(price)/10000);
++            msg.setPrice(static_cast<price_type>(price));
+             break;
+         case 'F':
+             readBytesIntoMessage(39);
+@@ -235,7 +235,7 @@ Message Reader::createMessage(void){
+             msg.setId(static_cast<id_type>(orderId));
+             msg.setSide(static_cast<side_type>(direction == 'S'));
+             msg.setRemSize(static_cast<size_type>(size));
+-            msg.setPrice(static_cast<price_type>(price)/10000);
++            msg.setPrice(static_cast<price_type>(price));
+             msg.setMPID(*mpid);
+             break;
+         case 'E':
+@@ -276,7 +276,7 @@ Message Reader::createMessage(void){
+             msg.setTimeStamp(static_cast<time_type>(timeStamp));
+             msg.setId(static_cast<id_type>(orderId));
+             msg.setExecSize(static_cast<size_type>(execSize));
+-            msg.setPrice(static_cast<price_type>(price)/10000);
++            msg.setPrice(static_cast<price_type>(price));
+             break;
+         case 'X':
+             readBytesIntoMessage(22);
+@@ -327,7 +327,7 @@ Message Reader::createMessage(void){
+             msg.setId(static_cast<id_type>(newOrderId));
+             msg.setOldId(static_cast<id_type>(oldOrderId));
+             msg.setRemSize(static_cast<size_type>(newSize));
+-            msg.setPrice(static_cast<price_type>(newPrice)/10000);
++            msg.setPrice(static_cast<price_type>(newPrice));
+             break;
+         case 'P':
+             readBytesIntoMessage(43);
+@@ -350,7 +350,7 @@ Message Reader::createMessage(void){
+             msg.setId(static_cast<id_type>(orderId));
+             msg.setSide(static_cast<side_type>(direction == 'S'));
+             msg.setExecSize(static_cast<size_type>(size));
+-            msg.setPrice(static_cast<price_type>(price)/10000);
++            msg.setPrice(static_cast<price_type>(price));
+             break;
+         case 'Q':
+             readBytesIntoMessage(39);
+diff --git a/src/utility.cpp b/src/utility.cpp
+index 15c9fe1..5f68a48 100644
+--- a/src/utility.cpp
++++ b/src/utility.cpp
+@@ -21,6 +21,16 @@ std::string getFileName(const std::string& path) {
+    return("");
+ }
+ 
++// PATCHED: nine zero-padded digits, formatted from the integer so no
++// value ever passes through a double.
++std::string seconds_ns(time_type ns){
++    char buf[32];
++    std::snprintf(buf, sizeof buf, "%llu.%09llu",
++                  static_cast<unsigned long long>(ns / 1000000000LL),
++                  static_cast<unsigned long long>(ns % 1000000000LL));
++    return buf;
++}
++
+ uint16_t bswap_16(uint16_t value){
+     return static_cast<uint16_t>(((value) & 0xff) << 8 | ((value) >> 8));
+ }
