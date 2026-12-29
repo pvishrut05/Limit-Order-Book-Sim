@@ -61,3 +61,4 @@ MP4: The full construction and a diff harness
 I changed the output types around so that they would match mine, other than that everything else is kept the same.
 
 
+12-29-2026. LEETTSSS GOOO, just got a 100% match with the reference. Everything looks good. Only thing that isn't worked on is the python file (compare_book.py) and ref. 
