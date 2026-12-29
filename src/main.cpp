@@ -81,7 +81,52 @@ namespace{
         return clean;
     }
 
-    int runItchMode(const string& itchPath, const string& symbol, const string& splitPath, bool full){
+    int runItchMode(const string& itchPath, const string& symbol, const string& splitPath, bool full, bool replay, int lvls){
+        if(replay){
+            OrderBook ob;                      // empty. Never seeded.
+            ReplayStats rs;
+            string err;
+
+            using sclock = chrono::steady_clock;
+            const auto t0 = sclock::now();
+            const bool ok = itchReplay(itchPath, ob, rs, err, lvls);
+            const auto t1 = sclock::now();
+
+            print_replay(cout, rs, lvls);
+
+            const auto ms = chrono::duration_cast<chrono::milliseconds>(t1 - t0).count();
+            cout << "\nreplay time " << ms << " ms";
+            if(ms > 0){
+                const double mps = static_cast<double>(rs.applied)
+                                / (static_cast<double>(ms) / 1000.0) / 1e6;
+                const auto f = cout.flags();
+                const auto p = cout.precision();
+                cout << "   (" << std::fixed << std::setprecision(2) << mps
+                    << "M book events/s)";
+                cout.flags(f);
+                cout.precision(p);
+            }
+            cout << '\n';
+
+            if(!ok){
+                cerr << "\nreplay failed: " << err << '\n';
+                return 2;
+            }
+
+            const uint64_t net = rs.shares_added - rs.shares_removed;
+            const bool clean = rs.termination == ItchReader::Termination::CleanEOF
+                            && rs.unknown_id_hits == 0
+                            && net == rs.level_shares
+                            && net == rs.order_shares;
+
+            cout << (clean
+                ? "\nMP4a clean: replayed from an empty book with every reference "
+                "resolved and shares conserved\n"
+                : "\nMP4a incomplete: see the FAIL lines above\n");
+
+            return clean ? 0 : 1;
+        }
+        
         if(symbol.empty()){
             ScanStats stats;
             const bool clean = scanAndReport(itchPath, "raw venue file", stats);
@@ -189,16 +234,21 @@ int main(int argc, char* argv[]){
     bool no_seed = false;
     bool diffCheck = true;
     bool fullDirectory = false;
+    bool doReplay = false;
    
 
 //maybe seed and start are the same, will have to come back to this
     for(int i = 1; i < argc; i++){
         string a = argv[i];
         if(a == "--levels" && argc > i + 1) level = stoi(argv[++i]);
+        //itch
         else if(a == "--itch" && argc > i + 1) itchPath = argv[++i];
         else if(a == "--symbol" && argc > i + 1) symbol = argv[++i];
         else if(a == "--split" && argc > i + 1) splitPath = argv[++i];
         else if(a == "--full-directory") fullDirectory = true;
+        else if(a == "--replay") doReplay = true;
+        
+        //lobster
         else if(a == "--start" && argc > i + 1) start = stoi(argv[++i]);
         else if(a == "--limit" && argc > i + 1) limit = stoi(argv[++i]);
         else if(a == "--messages" && argc > i + 1) message = argv[++i];
@@ -206,6 +256,7 @@ int main(int argc, char* argv[]){
         else if( a == "--no-seed") no_seed = true;
         else if(a == "--seed" && argc > i + 1) seedr = stoull(argv[++i]);
         else if( a == "--no-diff") diffCheck = false;
+        
         else {cerr << "Unknown command line argument "; return 2;}
     }
     
@@ -213,7 +264,7 @@ int main(int argc, char* argv[]){
 
     //Itch
     if(!itchPath.empty()){
-        return runItchMode(itchPath, symbol, splitPath, fullDirectory);
+        return runItchMode(itchPath, symbol, splitPath, fullDirectory, doReplay, level);
     }
     
 

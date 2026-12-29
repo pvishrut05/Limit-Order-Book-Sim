@@ -248,7 +248,7 @@ void print_normalized_histogram(ostream& os, const ScanStats& s){
 
 //MP4
 
-void print_replay_summary(ostream& os, const ReplayStats& s, int lvls){
+void print_replay(ostream& os, const ReplayStats& s, int lvls){
 
     const uint64_t net      = s.shares_added - s.shares_removed;
     const bool levelsOk     = (net == s.level_shares);

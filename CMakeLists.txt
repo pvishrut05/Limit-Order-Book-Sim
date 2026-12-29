@@ -24,6 +24,8 @@ add_library(LOBSim
     src/ITCH/ItchLocates.cpp
     src/ITCH/ItchSplitter.cpp
     src/ITCH/ItchDecode.cpp
+    src/ITCH/ItchReplay.cpp
+    
     include/NormalizedMessage.h
     include/ReferenceBook.h
     include/TopOfBook.h
@@ -41,6 +43,7 @@ add_library(LOBSim
     include/ITCH/ItchLocates.h
     include/ITCH/ItchSplitter.h
     include/ITCH/ItchDecode.h
+    include/ITCH/ItchReplay.h
 )
 
 target_include_directories(LOBSim PUBLIC include)
@@ -63,6 +66,7 @@ add_executable(test
     tests/test_itch_locates.cpp
     tests/test_itch_decode.cpp
     tests/test_itch_scan.cpp
+
 
 )
 target_link_libraries(test PRIVATE LOBSim)
