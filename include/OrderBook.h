@@ -24,6 +24,16 @@ class OrderBook {
 
     
         TopOfBook top(int lvl) const;
+        
+        size_t   live_orders()      const { return orders_.size(); }
+        size_t   peak_live_orders() const { return peak_live_orders_; }
+        uint64_t shares_added()     const { return shares_added_; }
+        uint64_t shares_removed()   const { return shares_removed_; }
+
+
+
+
+
     private:
         
         void remove_from_level(int64_t price, uint64_t size, int8_t side);
@@ -35,6 +45,10 @@ class OrderBook {
     
         size_t unknown_id_hits_ = 0;
         bool tolerate_unknown = false;
+
+        size_t   peak_live_orders_ = 0;
+        uint64_t shares_added_     = 0;
+        uint64_t shares_removed_   = 0;
        
 };
 
