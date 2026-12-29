@@ -246,6 +246,69 @@ void print_normalized_histogram(ostream& os, const ScanStats& s){
 
 
 
+//MP4
+
+void print_replay_summary(ostream& os, const ReplayStats& s, int lvls){
+
+    const uint64_t net      = s.shares_added - s.shares_removed;
+    const bool levelsOk     = (net == s.level_shares);
+    const bool ordersOk     = (net == s.order_shares);
+    const bool eofOk        = (s.termination == ItchReader::Termination::CleanEOF);
+    const bool unknownOk    = (s.unknown_id_hits == 0);
+
+    os << "\n=== replay ===\n";
+    os << "  messages           " << s.messages << '\n';
+    os << "  applied to book    " << s.applied << '\n';
+    os << "  no-ops (5,6,7)     " << s.noop << '\n';
+    os << "  skipped (S,R,B,..) " << s.skipped << '\n';
+    os << "  termination        " << ItchReader::termination_io(s.termination)
+       << "   [" << (eofOk ? "OK" : "FAIL") << "]\n";
+    os << "  unknown references " << s.unknown_id_hits
+       << "   [" << (unknownOk ? "OK" : "FAIL") << "]\n";
+
+    os << "\n=== order population ===\n";
+    os << "  live at open (Q)   " << s.live_at_open << '\n';
+    os << "  live at close (M)  " << s.live_at_close << '\n';
+    os << "  live at end        " << s.live_at_end << '\n';
+    os << "  peak concurrent    " << s.peak_live << '\n';
+
+    os << "\n=== share conservation ===\n";
+    os << "  shares added       " << s.shares_added << '\n';
+    os << "  shares removed     " << s.shares_removed << '\n';
+    os << "  net (add - remove) " << net << '\n';
+    os << "  sum of levels      " << s.level_shares
+       << "   [" << (levelsOk ? "OK" : "FAIL") << "]\n";
+    os << "  sum of orders      " << s.order_shares
+       << "   [" << (ordersOk ? "OK" : "FAIL") << "]\n";
+
+    if(!levelsOk && ordersOk)
+        os << "  -> the price levels disagree; suspect remove_from_level\n";
+    if(levelsOk && !ordersOk)
+        os << "  -> the order records disagree; suspect a mutator's size math\n";
+    if(!levelsOk && !ordersOk)
+        os << "  -> both disagree; suspect the add path or double counting\n";
+
+    os << "\n=== final book, top " << lvls << " ===\n";
+    os << "  lvl           ask        sz           bid        sz\n";
+    const int n = std::max<int>(s.final_book.n_ask, s.final_book.n_bid);
+    for(int i = 0; i < n && i < lvls; ++i){
+        os << "  " << std::setw(3) << (i + 1) << "  ";
+        if(i < s.final_book.n_ask)
+            os << std::setw(12) << s.final_book.ask[i].price
+               << std::setw(10) << s.final_book.ask[i].size;
+        else
+            os << std::setw(12) << "-" << std::setw(10) << "-";
+        if(i < s.final_book.n_bid)
+            os << std::setw(14) << s.final_book.bid[i].price
+               << std::setw(10) << s.final_book.bid[i].size;
+        else
+            os << std::setw(14) << "-" << std::setw(10) << "-";
+        os << '\n';
+    }
+    if(n == 0) os << "  (book empty at end of day)\n";
+}
+
+
 //void print_mismatch(ostream& os, NormalizedMessage& nm, DiffResult& d, TopOfBook& mine, TopOfBook& ref, int lvl); 
 
 // std::string hhmmss(uint64_t ts_ns) {
