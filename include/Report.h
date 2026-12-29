@@ -9,6 +9,7 @@
 
 #include "../include/ITCH/ScanStats.h"
 #include "../include/ITCH/ItchLocates.h"
+#include "../include/ITCH/ItchReplay.h"
 
 void print_histogram(ostream& os, vector<NormalizedMessage>& nm, size_t ref_row);
 
@@ -28,6 +29,7 @@ void print_locate_summary(ostream& os, const LocateMap& m, const LocateScan& sca
 //Itch MP3
 
 void print_normalized_histogram(ostream& os, const ScanStats& s);
+void print_replay(ostream& os, const ReplayStats& s, int lvl);
 
 #endif
 
