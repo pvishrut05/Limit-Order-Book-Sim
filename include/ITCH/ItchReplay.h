@@ -4,6 +4,7 @@
 #include "ItchReader.h"
 #include "../OrderBook.h"
 #include "../TopOfBook.h"
+#include "ItchWriter.h"
 
 #include <cstdint>
 #include <string>
@@ -33,6 +34,6 @@ struct ReplayStats {
 };
 
 bool itchReplay(const std::string& path, OrderBook& book, ReplayStats& stats,
-                std::string& err, int levels = 10);
+                std::string& err, int levels = 10, ReplayWriter* writer = nullptr);
 
 #endif
