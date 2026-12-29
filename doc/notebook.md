@@ -62,3 +62,6 @@ I changed the output types around so that they would match mine, other than that
 
 
 12-29-2026. LEETTSSS GOOO, just got a 100% match with the reference. Everything looks good. Only thing that isn't worked on is the python file (compare_book.py) and ref. 
+
+I am planning on taking a break and working on another project, I will be back to work and expand on the queue as soon as I am done with my other project. 
+
