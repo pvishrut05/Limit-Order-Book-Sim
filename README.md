@@ -40,10 +40,20 @@ Pull one symbol out of a venue-wide file:
 ./build/release/replay --itch data/itch/20190327.PSX_ITCH_50 --symbol INTC --split out
 ```
 
-Replay that symbol from an empty book:
+Replay that symbol from an empty book and write the comparison CSVs:
 
 ```bash
-./build/release/replay --itch out --replay --levels 10
+./build/release/replay --itch out --replay --levels 10 \
+  --out-messages mine_message.csv --out-book mine_book_10.csv
+```
+
+Diff against the independent reconstruction:
+
+```bash
+python3 tools/compare_books.py \
+  --mine-messages mine_message.csv --mine-book mine_book_10.csv \
+  --ref-messages ref/out/03272019.PSX_ITCH50_INTC_message.csv \
+  --ref-book     ref/out/03272019.PSX_ITCH50_INTC_book_10.csv
 ```
 
 Exit codes: `0` clean, `1` a check failed, `2` usage or file error.
@@ -58,8 +68,9 @@ Exit codes: `0` clean, `1` a check failed, `2` usage or file error.
 | Full ITCH message decode | done |
 | Replay from an empty book, strict references | done |
 | Reference reconstructor patched to the comparison format | done |
-| Event-by-event diff against that reference | next |
+| Event-by-event diff against that reference | **done, exact match** |
 | Per-symbol trading-state machine | deferred to multi-symbol |
+| Multi-symbol replay | next |
 
 ## Results
 
@@ -96,6 +107,10 @@ INTC alone, locate 4135:
 | Replay throughput | 12.0M book events/sec |
 | Peak concurrent resting orders | 94 |
 | Book at the close | empty |
+| Rows compared against the reference | 192,167 |
+| Differences | **0** |
+
+**Exact match against an independent reconstruction across 192,167 events, from an empty book, with every order reference resolved.** Both the message stream and the top-10 book agree on every row — price, size, side, event type and order identity — between two implementations that share no code and read the same bytes.
 
 88,921 adds against a peak of 94 concurrent orders — roughly 950 adds per resting order. Cancels and deletes outrun executions 102 to 1 venue-wide, against 9.9 to 1 on LOBSTER's Nasdaq INTC day in 2012. The thinner the venue, the more the resting population churns without trading.
 
@@ -171,6 +186,8 @@ gunzip -t 20190327.PSX_ITCH_50.gz && gunzip -k 20190327.PSX_ITCH_50.gz
 | `--split` | path | With `--symbol`, write the single-symbol file and verify it. |
 | `--replay` | — | With `--itch`, replay into an empty book. |
 | `--full-directory` | — | Walk the whole file for the directory pass instead of stopping early. |
+| `--out-messages` | path | With `--replay`, write the message CSV for comparison. |
+| `--out-book` | path | With `--replay`, write the book CSV for comparison. |
 
 ## Tests
 
@@ -214,15 +231,14 @@ MP4 diffs against `martinobdl/ITCH` rather than against LOBSTER, so that the com
 
 `martinobdl` keeps integer nanosecond timestamps, records state after the event, and emits a row for `P` while correctly leaving the book unchanged. It lives patched in `ref/`, with the changes confined to output format — integer prices instead of doubles, the original ITCH letter preserved so partial cancels and full deletes stay distinct, LOBSTER type numbering, event sizes rather than remaining quantities, and ask-before-bid column order.
 
-**The reference is frozen before the first diff.** Any change after that needs a citation to the ITCH specification, decided before looking at which way it moves the comparison. A reference edited until it agrees is a mirror, and a clean diff against a mirror proves nothing while looking identical to a real result.
+**The reference is frozen.** `ref/` is gitignored, so the patches live in `tools/martinobdl-lobsim-format.patch` against upstream commit `2c3ab03`, with `tools/martinobdl-README.txt` giving the clone-apply-build steps. Any further change needs a citation to the ITCH specification, decided before looking at which way it moves the comparison. A reference edited until it agrees is a mirror, and a clean diff against a mirror proves nothing while looking identical to a real result.
 
 ## Roadmap
 
-1. **Event-by-event diff** against the patched reference for INTC, from an empty book, with every order reference resolved.
-2. **Multi-symbol replay.** One book per locate across the whole venue file, with the trading-state machine and internal invariants standing in for per-symbol diffing.
-3. **Performance rewrite.** Arena-allocated order pool with `uint32_t` indices, intrusive FIFO per level, tick-indexed price array, `mmap` input — measured against the `std::map` baseline above.
-4. **Matching engine and fill simulation.** A shadow book for simulated orders that never touches the historical one, queue-position tracking that distinguishes cancel-driven from execution-driven advancement, configurable latency, markout measurement.
-5. **Strategy API.** `on_book_update` and `on_fill` callbacks; a naive two-sided market maker, a queue-aware one, and a liquidity-taking baseline. PnL, fill rate, markout at 100 ms and 1 s, inventory, slippage against arrival.
+1. **Multi-symbol replay.** One book per locate across the whole venue file, with the trading-state machine and internal invariants standing in for per-symbol diffing.
+2. **Performance rewrite.** Arena-allocated order pool with `uint32_t` indices, intrusive FIFO per level, tick-indexed price array, `mmap` input — measured against the `std::map` baseline above.
+3. **Matching engine and fill simulation.** A shadow book for simulated orders that never touches the historical one, queue-position tracking that distinguishes cancel-driven from execution-driven advancement, configurable latency, markout measurement.
+4. **Strategy API.** `on_book_update` and `on_fill` callbacks; a naive two-sided market maker, a queue-aware one, and a liquidity-taking baseline. PnL, fill rate, markout at 100 ms and 1 s, inventory, slippage against arrival.
 
 ## References
 
