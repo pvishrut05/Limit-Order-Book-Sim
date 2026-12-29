@@ -30,6 +30,9 @@ class OrderBook {
         uint64_t shares_added()     const { return shares_added_; }
         uint64_t shares_removed()   const { return shares_removed_; }
 
+        uint64_t level_shares() const;
+        uint64_t order_shares() const;
+
 
 
 

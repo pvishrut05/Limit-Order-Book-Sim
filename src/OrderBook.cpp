@@ -221,3 +221,17 @@ void OrderBook::seed(const TopOfBook& snap) {
     assert(is_sane(top(10)) && "seeded book is not sane");
 
 }
+
+uint64_t OrderBook::level_shares() const {
+    uint64_t t = 0;
+    for(const auto& [price, size] : bids_) t += size;
+    for(const auto& [price, size] : asks_) t += size;
+    return t;
+}
+
+
+uint64_t OrderBook::order_shares() const {
+    uint64_t t = 0;
+    for(const auto& [id, o] : orders_) t += o.size;
+    return t;
+}
