@@ -25,7 +25,8 @@ add_library(LOBSim
     src/ITCH/ItchSplitter.cpp
     src/ITCH/ItchDecode.cpp
     src/ITCH/ItchReplay.cpp
-    
+    src/ITCH/ItchWriter.cpp
+
     include/NormalizedMessage.h
     include/ReferenceBook.h
     include/TopOfBook.h
@@ -44,6 +45,7 @@ add_library(LOBSim
     include/ITCH/ItchSplitter.h
     include/ITCH/ItchDecode.h
     include/ITCH/ItchReplay.h
+    include/ITCH/ItchWriter.h
 )
 
 target_include_directories(LOBSim PUBLIC include)
