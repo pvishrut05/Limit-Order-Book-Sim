@@ -117,7 +117,13 @@ int LobsterMessageReader(vector<NormalizedMessage> &reader, string pathway){
             return 1;
         }
 
-        reader.emplace_back(time, type, id, sz, p, s);
+        NormalizedMessage& m = reader.emplace_back();
+        m.timestamp_ns = time;
+        m.type = type;
+        m.order_id = id;
+        m.size = sz;
+        m.price = static_cast<int64_t>(p);
+        m.side = s;
 
 
     }

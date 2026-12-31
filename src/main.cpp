@@ -21,6 +21,8 @@
 #include <map>
 #include <filesystem>
 #include <iomanip>
+#include <memory>
+#include <optional>
 
 
 namespace{

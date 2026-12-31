@@ -4,7 +4,7 @@
 #include "ItchReader.h"
 #include "../OrderBook.h"
 #include "../TopOfBook.h"
-#include "ItchWriter.h"
+#include "itchWriter.h"
 
 #include <cstdint>
 #include <string>

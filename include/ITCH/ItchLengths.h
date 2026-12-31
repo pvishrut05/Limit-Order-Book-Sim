@@ -2,36 +2,41 @@
 #define ITCHLENGTHS_H
 
 #include "be.h"
+#include <array>
 #include <cstddef>
+#include <cstdint>
 using namespace std;
 inline constexpr size_t maxItchMesLen = 64;
 
-inline constexpr uint16_t kItchMsgLen[256] = {
+inline constexpr auto kItchMsgLen = []{
+    std::array<uint16_t, 256> len{};
 
-    ['S'] = 12,
-    ['R'] = 39,
-    ['H'] = 25,
-    ['A'] = 36,
-    ['F'] = 40,
-    ['E'] = 31,
-    ['C'] = 36,
-    ['X'] = 23,
-    ['D'] = 19,
-    ['U'] = 35,
-    ['P'] = 44,
-    ['h'] = 21,
-    ['B'] = 19,
-    ['Q'] = 40,
-    ['Y'] = 20,
-    ['L'] = 26,
-    ['V'] = 35,
-    ['W'] = 12,
-    ['K'] = 28,
-    ['J'] = 35,
-    ['I'] = 50,
-    ['N'] = 20,
-    ['O'] = 52
-};
+    len['S'] = 12;
+    len['R'] = 39;
+    len['H'] = 25;
+    len['A'] = 36;
+    len['F'] = 40;
+    len['E'] = 31;
+    len['C'] = 36;
+    len['X'] = 23;
+    len['D'] = 19;
+    len['U'] = 35;
+    len['P'] = 44;
+    len['h'] = 21;
+    len['B'] = 19;
+    len['Q'] = 40;
+    len['Y'] = 20;
+    len['L'] = 26;
+    len['V'] = 35;
+    len['W'] = 12;
+    len['K'] = 28;
+    len['J'] = 35;
+    len['I'] = 50;
+    len['N'] = 20;
+    len['O'] = 52;
+
+    return len;
+}();
 
 inline bool itchLengthOk(uint8_t type, uint16_t len){
     uint16_t expect = kItchMsgLen[type];

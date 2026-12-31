@@ -5,6 +5,7 @@
 #include "TopOfBook.h"
 #include "NormalizedMessage.h"
 #include <cstdint>
+#include <functional>
 #include<map>
 #include<unordered_map>
 

@@ -10,6 +10,7 @@
 #include<cstdint>
 #include <unordered_map>
 #include <optional>
+#include <string_view>
 
 
 using LocateMap = std::unordered_map<uint16_t, std::string>;

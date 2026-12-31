@@ -5,6 +5,8 @@
 #include <unordered_set>
 #include <algorithm>
 #include <iostream>
+#include <limits>
+#include <cstdio>
 
 
 // ---------------------------------------------------------------- ITCH scan

@@ -65,3 +65,17 @@ I changed the output types around so that they would match mine, other than that
 
 I am planning on taking a break and working on another project, I will be back to work and expand on the queue as soon as I am done with my other project. 
 
+
+12-31-2026. There is a lot more I have to do with this project. 
+I am planning on changing a lot things while adding other things. I want to start with the following things:
+
+
+
+1. Fix the foundation. 
+2. Measure Google Benchmark and a latency tool reporting p50/p99/p99.9, will keep map as the baseline. 
+3. Rewrite the book, preallocated order pool with 32-bit indices, linked-list queue, flat price levels, custom open addressing hash table for order IDs, one book per symbol, a test proving zero heap allocations while processing events
+4. the mmap parser benchmark it against map/the current build
+5. Match the current and new made through queue
+6. Add a small matching engine. Price-time priority, partial fills, IOC and cancel/replace, checked against a simple reference version with randomized orders.
+7. Xcode's CPU Counters maybe get a linux pref running somewhere?
+8. Readme updates

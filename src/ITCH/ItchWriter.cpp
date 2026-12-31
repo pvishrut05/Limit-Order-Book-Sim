@@ -1,5 +1,7 @@
-#include "../../include/ITCH/ItchWriter.h"
+#include "../../include/ITCH/itchWriter.h"
 #include "../../include/NormalizedMessage.h"
+
+#include <cstdio>
 
 
 ReplayWriter::ReplayWriter(const string& msgPath, const string& bookPath, int lvl): msg_(msgPath, ios::trunc), book_(bookPath, ios::trunc), lvls(lvl){

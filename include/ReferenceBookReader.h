@@ -3,8 +3,9 @@
 
 #include "ReferenceBook.h"
 #include "TopOfBook.h"
+#include <string>
 #include <vector>
 
-int referenceBookReader(vector<TopOfBook> &reader, string pathway);
+int referenceBookReader(vector<TopOfBook> &reader, std::string pathway);
 
 #endif
