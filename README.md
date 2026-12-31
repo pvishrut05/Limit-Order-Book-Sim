@@ -152,6 +152,7 @@ A few things worth knowing about the ITCH side:
 ```
 include/            headers              include/ITCH/   ITCH front-end headers
 src/                engine               src/ITCH/       ITCH front-end
+bench/              benchmarks
 tests/              doctest cases        ref/            patched reference reconstructor
 third_party/        doctest.h            data/           input files (gitignored)
 doc/                run captures, notes  build/          out-of-source builds (gitignored)
@@ -222,6 +223,27 @@ Apple M5 Max, Apple clang 21.0.0 arm64, macOS 26.6.2. Neither build defines `-DN
 | ITCH replay into book | INTC split | 192,106 | 16 ms | 12.0M ev/s | `-O2 -g` |
 
 The sanitized build is about 8.5x slower, almost all of it `-O0` rather than the sanitizers.
+
+### Baseline for the book rewrite
+
+The numbers to beat, measured on the `std::map` book with assertions compiled out and one book per symbol:
+
+```bash
+cmake -S . -B build/bench -DLOBSIM_BENCH=ON -DLOBSIM_ASSERTS=OFF && cmake --build build/bench -j
+./build/bench/bench/bench_book
+./build/bench/bench/bench_itch data/itch/20190327.PSX_ITCH_50
+./build/bench/bench/latency data/itch/20190327.PSX_ITCH_50
+```
+
+Full PSX day, median of three runs:
+
+| Stage | Time | Throughput |
+|---|---|---|
+| Read | 700 ms | 88.2M msg/s |
+| Read + decode | 1,280 ms | 48.3M msg/s |
+| Read + decode + book | 6,334 ms | 9.75M msg/s |
+
+Book updates alone run at about 11M events/s, a mean of about 90 ns per event. `latency` times batches of 64 events because the macOS clock only advances every 41 ns, so its percentiles are batch averages, not single-event latency. Use `--batch 1` for single events on a machine with a finer clock.
 
 ## Validating against an independent reconstructor
 
