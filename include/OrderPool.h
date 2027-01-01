@@ -24,7 +24,7 @@ public:
     explicit OrderPool(size_t orders){orders_.reserve(orders);}
 
     Order& operator[](uint32_t i) { return orders_[i]; }
-    const Order& operator[](uint32_t i) const {return orders_[i];}//using either of the two
+    const Order& operator[](uint32_t i) const {return orders_[i];}//may need the const
 
     uint32_t acquire(){
         if(free_ == kNone){
@@ -37,8 +37,8 @@ public:
     }
 
     void release(uint32_t i){
-        orders_[i].next = free_;
-        free_ = i;
+        orders_[i].next = free_; //this node is the closest open freed node.
+        free_ = i; //the free -> free -> free ->... so only knowing the first free is fine
 
 
     }

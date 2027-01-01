@@ -79,3 +79,5 @@ I am planning on changing a lot things while adding other things. I want to star
 6. Add a small matching engine. Price-time priority, partial fills, IOC and cancel/replace, checked against a simple reference version with randomized orders.
 7. Xcode's CPU Counters maybe get a linux pref running somewhere?
 8. Readme updates
+
+1-1-2027. I have noted that when I am coming back to previous code, it takes a mintue to understand what I wrote. So I am planning on making a habit to write comments too. Though I will only write the comments on the new code that I write.
